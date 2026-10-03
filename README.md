@@ -29,3 +29,23 @@ flask --app run.py run --debug
 ```
 
 The application will be available at `http://127.0.0.1:5000`.
+
+## Database foundation
+
+The application creates the local database tables at startup. The current
+development schema contains:
+
+- `roles` and `users`
+- `doctor_patient_assignments`
+- `medical_records`
+
+The default development database is SQLite. Set `DATABASE_URL` in `.env` to a
+MariaDB SQLAlchemy URL when using MariaDB:
+
+```text
+mysql+pymysql://username:password@localhost/health_records
+```
+
+The current baseline is intentionally not the final security implementation.
+Medical fields are not encrypted yet, and authorization will be added in later
+milestones.

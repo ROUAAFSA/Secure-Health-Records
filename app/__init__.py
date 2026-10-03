@@ -3,6 +3,8 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, render_template
 
+from .database import initialize_database
+
 
 def create_app() -> Flask:
     load_dotenv()
@@ -12,6 +14,7 @@ def create_app() -> Flask:
         SECRET_KEY=os.getenv("SECRET_KEY", "local-development-key"),
         DATABASE_URL=os.getenv("DATABASE_URL", "sqlite:///health_records.db"),
     )
+    initialize_database(app)
 
     @app.get("/")
     def index():

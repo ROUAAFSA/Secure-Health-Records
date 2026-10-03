@@ -6,5 +6,5 @@ __pycache__/
 htmlcov/
 .env
 instance/
+*.db
 *.log
-
