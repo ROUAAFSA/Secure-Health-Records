@@ -47,6 +47,12 @@ mysql+pymysql://username:password@localhost/health_records
 ```
 
 The current baseline is intentionally not the final security implementation.
+For the controlled vulnerable authentication baseline, registration currently
+stores synthetic passwords directly in the `password_hash` column. This is
+intentional for the pre-security demonstration and must never be used with
+real users or deployed outside local testing. The hardening milestone will
+replace this with Werkzeug password hashing.
+
 Medical fields are not encrypted yet, and authorization will be added in later
 milestones.
 
@@ -70,6 +76,21 @@ Proxy/Repeater to capture and replay requests.
 7. Repeat failed login attempts; record whether the baseline limits requests.
 8. Inspect the session cookie in the browser developer tools and record its
    `HttpOnly`, `Secure`, and `SameSite` attributes.
+
+### Plaintext-password evidence
+
+After registering the synthetic account, inspect the `users` table in Beekeeper
+Studio or run:
+
+```sql
+SELECT username, password_hash
+FROM users
+WHERE username = 'patient1';
+```
+
+For this vulnerable baseline only, the returned value will match the submitted
+test password. Record this as an information-disclosure finding. Do not use
+real passwords, and do not push or deploy this vulnerable state.
 
 Record the date, test request, observed response, and evidence screenshot for
 each step. These observations will be repeated after hardening to demonstrate

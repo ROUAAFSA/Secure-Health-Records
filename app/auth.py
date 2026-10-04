@@ -1,7 +1,6 @@
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import select
-from werkzeug.security import check_password_hash, generate_password_hash
 
 from .models import Role, User
 
@@ -35,7 +34,7 @@ def register():
             user = User(
                 username=username,
                 email=email,
-                password_hash=generate_password_hash(password),
+                password_hash=password,
                 role=_default_role(session),
             )
             session.add(user)
@@ -54,9 +53,7 @@ def login():
 
         with current_app.extensions["database_session"]() as session:
             user = session.scalar(select(User).where(User.username == username))
-            if user is not None and user.is_active and check_password_hash(
-                user.password_hash, password
-            ):
+            if user is not None and user.is_active and user.password_hash == password:
                 login_user(user)
                 return redirect(url_for("auth.dashboard"))
 
