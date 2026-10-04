@@ -41,7 +41,12 @@ class User(UserMixin, Base):
         foreign_keys="DoctorPatientAssignment.patient_id",
     )
     medical_records: Mapped[list["MedicalRecord"]] = relationship(
-        back_populates="patient"
+        back_populates="patient",
+        foreign_keys="MedicalRecord.patient_id",
+    )
+    authored_records: Mapped[list["MedicalRecord"]] = relationship(
+        back_populates="doctor",
+        foreign_keys="MedicalRecord.doctor_id",
     )
 
 
@@ -93,4 +98,8 @@ class MedicalRecord(Base):
     patient: Mapped[User] = relationship(
         back_populates="medical_records",
         foreign_keys=[patient_id],
+    )
+    doctor: Mapped[User] = relationship(
+        back_populates="authored_records",
+        foreign_keys=[doctor_id],
     )
