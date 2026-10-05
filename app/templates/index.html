@@ -1,14 +1,47 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Secure Health Records</title>
-</head>
-<body>
-    <main>
-        <h1>Secure Health Records</h1>
-        <p>Development scaffold is running.</p>
-    </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}CareBridge Health | Trusted medical care{% endblock %}
+{% block content %}
+<main>
+    <section class="hero">
+        <div>
+            <div class="eyebrow">A better way to manage care</div>
+            <h1>Trusted care for a <span>healthier future.</span></h1>
+            <p class="hero-copy">Connect with your care team, keep your medical information organized, and make every appointment feel simpler.</p>
+            <div class="hero-actions">
+                <a class="button-primary" href="{{ url_for('auth.register') }}">Get started</a>
+                <a class="button-secondary" href="{{ url_for('auth.login') }}">I already have an account</a>
+            </div>
+        </div>
+        <div class="hero-art" aria-label="Care team illustration">
+            <div class="doctor-card">
+                <span class="doctor-avatar"></span>
+                <strong>Your care team, connected</strong>
+                <small>Secure records and clear communication</small>
+            </div>
+        </div>
+    </section>
+    <section class="features">
+        <div class="section-heading">
+            <div class="eyebrow">Why choose CareBridge?</div>
+            <h2>Everything you need for confident care</h2>
+        </div>
+        <div class="feature-grid">
+            <article class="feature-card">
+                <div class="feature-icon">♡</div>
+                <h3>Patient-first</h3>
+                <p>A clear, calm experience designed around the people receiving care.</p>
+            </article>
+            <article class="feature-card">
+                <div class="feature-icon">⌁</div>
+                <h3>Connected teams</h3>
+                <p>Help patients and doctors stay aligned with the information they need.</p>
+            </article>
+            <article class="feature-card">
+                <div class="feature-icon">✓</div>
+                <h3>Built for trust</h3>
+                <p>Secure access and responsible record handling are central to the portal.</p>
+            </article>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, render_template
 from flask_login import LoginManager
+from sqlalchemy.orm import joinedload
 
 from .auth import auth
 from .database import initialize_database
@@ -27,7 +28,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
         with app.extensions["database_session"]() as session:
-            return session.get(User, int(user_id))
+            return session.get(User, int(user_id), options=[joinedload(User.role)])
 
     app.register_blueprint(auth)
 
