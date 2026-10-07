@@ -82,6 +82,18 @@ h1 span { color: var(--teal); }
     background: white; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; padding: 13px 14px; width: 100%;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--teal); outline: 3px solid rgba(11,158,170,.13); }
+.form-group input:focus { border-color: var(--teal); outline: 3px solid rgba(11,158,170,.13); }
+.password-field { position: relative; }
+.password-field input { padding-right: 48px; }
+.password-toggle {
+    align-items: center; background: transparent; border: 0; color: var(--muted);
+    cursor: pointer; display: flex; height: 42px; justify-content: center;
+    padding: 0; position: absolute; right: 6px; top: 1px; width: 38px;
+}
+.password-toggle:hover, .password-toggle:focus { color: var(--teal); }
+.password-toggle:focus { border-radius: 6px; outline: 3px solid rgba(11,158,170,.13); }
+.eye-icon { fill: none; height: 20px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 20px; }
+.password-toggle.is-visible .eye-icon { opacity: .72; }
 .form-submit { margin-top: 10px; width: 100%; }
 .auth-foot { color: var(--muted); font-size: 14px; margin-top: 22px; text-align: center; }
 .auth-foot a { color: var(--teal); font-weight: 700; }
