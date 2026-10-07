@@ -1,0 +1,15 @@
+{% if views %}
+<div class="table-wrap">
+<table>
+  <tr><th>Date (UTC)</th><th>Title</th><th>Integrity</th><th></th></tr>
+  {% for v in views %}
+  <tr>
+    <td>{{ v.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    <td>{{ v.title }}</td>
+    <td>{% if v.integrity_ok %}<span class="pill pill-ok">verified</span>{% else %}<span class="pill pill-bad">FAILED</span>{% endif %}</td>
+    <td><a href="{{ url_for('records.view_record', record_id=v.id) }}">Open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}<p class="muted">No records yet.</p>{% endif %}

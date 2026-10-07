@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Audit log | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Admin console</div>
+            <h1>Audit log</h1>
+            <p class="muted">Every sign-in, access and denied request, newest first.</p>
+        </div>
+    </div>
+    <div class="stack">
+        <section class="panel">
+            <form method="get">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="action">Action</label>
+                        <input id="action" name="action" maxlength="40" value="{{ action }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="outcome">Outcome</label>
+                        <select id="outcome" name="outcome">
+                            <option value="">any</option>{% for o in ['success','denied','failure'] %}<option value="{{ o }}" {% if o==outcome %}selected{% endif %}>{{ o }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button class="button-primary" type="submit">Filter</button>
+            </form>
+        </section>
+        <section class="panel">
+            <div class="table-wrap">
+            <table>
+                <tr><th>Time (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Resource</th><th>Outcome</th><th>IP</th><th>Detail</th></tr>
+                {% for r in rows %}<tr>
+                    <td>{{ r.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.user_id or '-' }}</td><td>{{ r.role or '-' }}</td><td>{{ r.action }}</td>
+                    <td>{{ r.resource_type or '' }} {{ r.resource_id or '' }}</td>
+                    <td><span class="pill {{ 'pill-ok' if r.outcome=='success' else 'pill-bad' }}">{{ r.outcome }}</span></td><td>{{ r.ip or '' }}</td><td>{{ r.detail or '' }}</td>
+                </tr>{% else %}<tr><td colspan="8" class="muted">No entries.</td></tr>{% endfor %}
+            </table>
+            </div>
+            <div class="pager">
+                {% if page > 1 %}<a href="{{ url_for('admin.audit_log', page=page-1, action=action, outcome=outcome) }}">&larr; Newer</a>{% endif %}
+                {% if has_next %}<a href="{{ url_for('admin.audit_log', page=page+1, action=action, outcome=outcome) }}">Older &rarr;</a>{% endif %}
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}

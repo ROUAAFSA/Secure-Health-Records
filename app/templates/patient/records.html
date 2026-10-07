@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}My records | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Patient portal</div>
+            <h1>My records</h1>
+            <p class="muted">Notes and test results written by your care team.</p>
+        </div>
+    </div>
+    <section class="panel">{% include "_record_table.html" %}</section>
+</main>
+{% endblock %}

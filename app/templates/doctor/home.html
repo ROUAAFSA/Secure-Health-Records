@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}My patients | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Doctor portal</div>
+            <h1>My patients</h1>
+            <p class="muted">Patients assigned to you.</p>
+        </div>
+    </div>
+    <section class="panel">
+    {% if patients %}
+        <div class="table-wrap">
+        <table>
+            <tr><th>Name</th><th>Username</th><th></th></tr>
+            {% for p in patients %}<tr>
+                <td>{{ p.full_name }}</td><td>{{ p.username }}</td>
+                <td><a href="{{ url_for('records.doctor_patient', patient_id=p.id) }}">Records &amp; new note</a></td>
+            </tr>{% endfor %}
+        </table>
+        </div>
+    {% else %}<p class="muted">No patients are assigned to you yet. An administrator assigns patients.</p>{% endif %}
+    </section>
+</main>
+{% endblock %}

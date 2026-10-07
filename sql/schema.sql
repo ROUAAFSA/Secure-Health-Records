@@ -1,50 +1,82 @@
+-- sql/schema.sql
+-- Run as a DBA account (root). Safe to re-run: tables are only created if missing.
+-- To start completely fresh:  DROP DATABASE health_records;  then run this file again.
+-- Table and column names match the SQLAlchemy models (app/models.py) so both halves use the same database.
 CREATE DATABASE IF NOT EXISTS health_records CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE health_records;
-CREATE TABLE users (
- id INT AUTO_INCREMENT PRIMARY KEY,
- username VARCHAR(50) NOT NULL UNIQUE,
- email VARCHAR(120) NOT NULL UNIQUE,
- password_hash VARCHAR(255) NOT NULL,
- role ENUM('patient','doctor','admin') NOT NULL,
- full_name VARCHAR(100) NOT NULL,
- is_active TINYINT(1) NOT NULL DEFAULT 1,
- failed_attempts INT NOT NULL DEFAULT 0,
- locked_until DATETIME NULL,
- created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+CREATE TABLE IF NOT EXISTS roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(32) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
-CREATE TABLE doctor_patient (
- doctor_id INT NOT NULL,
- patient_id INT NOT NULL,
- assigned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
- PRIMARY KEY (doctor_id, patient_id),
- FOREIGN KEY (doctor_id) REFERENCES users(id),
- FOREIGN KEY (patient_id) REFERENCES users(id)
+
+-- Fixed role list. Seeded here so the app account never needs INSERT on roles.
+INSERT IGNORE INTO roles (name) VALUES ('patient'), ('doctor'), ('admin');
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    full_name VARCHAR(120) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    failed_login_attempts INT NOT NULL DEFAULT 0,
+    locked_until DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    role_id INT NOT NULL,
+    FOREIGN KEY (role_id) REFERENCES roles(id)
 ) ENGINE=InnoDB;
-CREATE TABLE medical_records (
- id CHAR(36) NOT NULL PRIMARY KEY, -- UUID4 made by the app
- patient_id INT NOT NULL,
- doctor_id INT NOT NULL,
- title VARCHAR(150) NOT NULL, -- plaintext: keep it non-sensitive
- notes_enc VARBINARY(8192) NOT NULL,
- diagnosis_enc VARBINARY(4096) NOT NULL,
- test_results_enc VARBINARY(8192) NOT NULL,
- key_version TINYINT NOT NULL DEFAULT 1,
- mac BINARY(32) NOT NULL, -- HMAC-SHA256 over the whole record
- created_at DATETIME NOT NULL,
- INDEX idx_patient (patient_id, created_at),
- FOREIGN KEY (patient_id) REFERENCES users(id),
- FOREIGN KEY (doctor_id) REFERENCES users(id)
+
+CREATE TABLE IF NOT EXISTS doctor_patient_assignments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    doctor_id INT NOT NULL,
+    patient_id INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_doctor_patient UNIQUE (doctor_id, patient_id),
+    FOREIGN KEY (doctor_id) REFERENCES users(id),
+    FOREIGN KEY (patient_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
-CREATE TABLE audit_logs (
- id BIGINT AUTO_INCREMENT PRIMARY KEY,
- ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
- user_id INT NULL,
- role VARCHAR(10) NULL,
- action VARCHAR(40) NOT NULL,
- resource_type VARCHAR(30) NULL,
- resource_id VARCHAR(40) NULL,
- outcome ENUM('success','denied','failure') NOT NULL,
- ip VARCHAR(45) NULL,
- detail VARCHAR(255) NULL,
- INDEX idx_ts (ts), INDEX idx_user (user_id), INDEX idx_action (action)
+
+-- Medical records matching the SQLAlchemy models (app/models.py)
+CREATE TABLE IF NOT EXISTS medical_records (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    patient_id INT NOT NULL,
+    doctor_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL DEFAULT '',
+    diagnosis TEXT NOT NULL,        -- AES-256-GCM ciphertext token ("v1:...")
+    test_results TEXT NOT NULL,     -- AES-256-GCM ciphertext token ("v1:...")
+    signature CHAR(64) NOT NULL DEFAULT '',  -- HMAC-SHA256 hex over the row
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_patient (patient_id, created_at),
+    FOREIGN KEY (patient_id) REFERENCES users(id),
+    FOREIGN KEY (doctor_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+-- Member A: server-side sessions (5-minute inactivity timeout, revocation on logout)
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,   -- SHA-256 of the cookie's session id
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_active DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked TINYINT(1) NOT NULL DEFAULT 0,
+    ip VARCHAR(45) NULL,
+    INDEX idx_sess_user (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+-- Member B: append-only audit trail
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NULL,
+    role VARCHAR(10) NULL,
+    action VARCHAR(40) NOT NULL,
+    resource_type VARCHAR(30) NULL,
+    resource_id VARCHAR(40) NULL,
+    outcome ENUM('success','denied','failure') NOT NULL,
+    ip VARCHAR(45) NULL,
+    detail VARCHAR(255) NULL,
+    INDEX idx_ts (ts), INDEX idx_user (user_id), INDEX idx_action (action)
 ) ENGINE=InnoDB;

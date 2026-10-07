@@ -6,10 +6,14 @@
         <div>
             <div class="eyebrow">A better way to manage care</div>
             <h1>Trusted care for a <span>healthier future.</span></h1>
-            <p class="hero-copy">Connect with your care team, keep your medical information organized, and make every appointment feel simpler.</p>
+            <p class="hero-copy">Doctors write notes and patients read their own results. Diagnoses and test results are encrypted at rest and signed against tampering.</p>
             <div class="hero-actions">
-                <a class="button-primary" href="{{ url_for('auth.register') }}">Get started</a>
-                <a class="button-secondary" href="{{ url_for('auth.login') }}">I already have an account</a>
+                {% if current_user.is_authenticated %}
+                    <a class="button-primary" href="{{ url_for('auth.dashboard') }}">Go to dashboard</a>
+                {% else %}
+                    <a class="button-primary" href="{{ url_for('auth.register') }}">Get started</a>
+                    <a class="button-secondary" href="{{ url_for('auth.login') }}">I already have an account</a>
+                {% endif %}
             </div>
         </div>
         <div class="hero-art" aria-label="Care team illustration">
@@ -29,17 +33,17 @@
             <article class="feature-card">
                 <div class="feature-icon">♡</div>
                 <h3>Patient-first</h3>
-                <p>A clear, calm experience designed around the people receiving care.</p>
+                <p>Patients can read their own results in a clear, calm experience designed around them.</p>
             </article>
             <article class="feature-card">
                 <div class="feature-icon">⌁</div>
                 <h3>Connected teams</h3>
-                <p>Help patients and doctors stay aligned with the information they need.</p>
+                <p>Doctors see the patients assigned to them and keep notes in one place.</p>
             </article>
             <article class="feature-card">
                 <div class="feature-icon">✓</div>
                 <h3>Built for trust</h3>
-                <p>Secure access and responsible record handling are central to the portal.</p>
+                <p>Encrypted records, integrity checks and a full audit trail are central to the portal.</p>
             </article>
         </div>
     </section>

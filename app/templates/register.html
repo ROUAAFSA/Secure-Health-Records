@@ -5,20 +5,26 @@
     <section class="auth-card">
         <div class="eyebrow">Join CareBridge</div>
         <h1>Create your account</h1>
-        <p class="muted">Set up your patient portal in a few simple steps.</p>
-        <form method="post">
+        <p class="muted">Public registration creates a patient account. Doctor accounts are created by an administrator.</p>
+        <form method="post" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="full_name">Full name</label>
+                <input id="full_name" name="full_name" maxlength="120" value="{{ form.get('full_name','') }}" required>
+            </div>
             <div class="form-group">
                 <label for="username">Username</label>
-                <input id="username" name="username" autocomplete="username" required>
+                <input id="username" name="username" maxlength="64" value="{{ form.get('username','') }}" required>
             </div>
             <div class="form-group">
                 <label for="email">Email address</label>
-                <input id="email" name="email" type="email" autocomplete="email" required>
+                <input id="email" name="email" type="email" maxlength="255" value="{{ form.get('email','') }}" required>
             </div>
             <div class="form-group">
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="new-password" required>
+                <input id="password" name="password" type="password" maxlength="128" required>
             </div>
+            <p class="form-hint">At least 12 characters with upper and lower case, a digit and a symbol.</p>
             <button class="button-primary form-submit" type="submit">Create account</button>
         </form>
         <p class="auth-foot">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>

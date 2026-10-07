@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Create account | CareBridge Health{% endblock %}
+{% block content %}
+<main class="auth-page">
+    <section class="auth-card">
+        <div class="eyebrow">Admin console</div>
+        <h1>Create account</h1>
+        <p class="muted">Add a doctor or patient to the portal.</p>
+        <form method="post" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="role">Role</label>
+                <select id="role" name="role">
+                    <option value="doctor" {% if form.get('role')=='doctor' %}selected{% endif %}>Doctor</option>
+                    <option value="patient" {% if form.get('role')=='patient' %}selected{% endif %}>Patient</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="full_name">Full name</label>
+                <input id="full_name" name="full_name" maxlength="120" value="{{ form.get('full_name','') }}" required>
+            </div>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" name="username" maxlength="64" value="{{ form.get('username','') }}" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" maxlength="255" value="{{ form.get('email','') }}" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Initial password</label>
+                <input id="password" name="password" type="password" maxlength="128" required>
+            </div>
+            <button class="button-primary form-submit" type="submit">Create</button>
+        </form>
+        <p class="auth-foot"><a href="{{ url_for('admin.users') }}">← Back to users</a></p>
+    </section>
+</main>
+{% endblock %}

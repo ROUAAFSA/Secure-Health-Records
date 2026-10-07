@@ -16,7 +16,21 @@
             <a href="{{ url_for('index') }}">Home</a>
             {% if current_user.is_authenticated %}
                 <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
-                <a class="nav-button" href="{{ url_for('auth.logout') }}">Log out</a>
+                {% if current_user.role_name == 'admin' %}
+                    <a href="{{ url_for('admin.users') }}">Users</a>
+                    <a href="{{ url_for('admin.assignments') }}">Assignments</a>
+                    <a href="{{ url_for('admin.audit_log') }}">Audit log</a>
+                {% elif current_user.role_name == 'doctor' %}
+                    <a href="{{ url_for('records.doctor_home') }}">My patients</a>
+                {% else %}
+                    <a href="{{ url_for('records.patient_home') }}">My records</a>
+                    <a href="{{ url_for('records.patient_profile') }}">Profile</a>
+                {% endif %}
+                <a href="{{ url_for('auth.change_password') }}">Password</a>
+                <form class="nav-form" method="post" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="nav-button" type="submit">Log out ({{ current_user.username }})</button>
+                </form>
             {% else %}
                 <a href="{{ url_for('auth.login') }}">Log in</a>
                 <a class="nav-button" href="{{ url_for('auth.register') }}">Get started</a>
@@ -24,9 +38,11 @@
         </div>
     </nav>
     {% with messages = get_flashed_messages() %}
-        {% if messages %}
+        {% if messages or errors or error %}
             <div class="flash-stack">
                 {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+                {% if errors %}<div class="flash flash-error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+                {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
             </div>
         {% endif %}
     {% endwith %}

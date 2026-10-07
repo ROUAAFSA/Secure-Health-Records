@@ -1,31 +1,79 @@
 {% extends "base.html" %}
 {% block title %}Dashboard | CareBridge Health{% endblock %}
 {% block content %}
+{% set role = current_user.role_name %}
 <main class="dashboard">
     <div class="dashboard-header">
         <div>
-            <div class="eyebrow">Patient portal</div>
+            <div class="eyebrow">{{ 'Admin console' if role == 'admin' else ('Doctor portal' if role == 'doctor' else 'Patient portal') }}</div>
             <h1>Your dashboard</h1>
             <p class="muted">Welcome back, {{ current_user.username }}. Here is your care overview.</p>
         </div>
-        <a class="button-primary" href="{{ url_for('auth.logout') }}">Log out</a>
+        {% if role == 'admin' %}
+            <a class="button-primary" href="{{ url_for('admin.index') }}">Open admin panel</a>
+        {% elif role == 'doctor' %}
+            <a class="button-primary" href="{{ url_for('records.doctor_home') }}">View my patients</a>
+        {% else %}
+            <a class="button-primary" href="{{ url_for('records.patient_home') }}">View my records</a>
+        {% endif %}
     </div>
     <section class="dashboard-grid">
+        {% if role == 'admin' %}
         <article class="panel">
-            <div class="eyebrow">Care team</div>
-            <div class="stat">—</div>
-            <p class="muted">Your assigned doctors will appear here.</p>
+            <div class="eyebrow">Users</div>
+            <h3 class="panel-title">Manage accounts</h3>
+            <p class="muted">Create accounts and enable or disable access.</p>
+            <a class="panel-link" href="{{ url_for('admin.users') }}">Manage users →</a>
         </article>
         <article class="panel">
-            <div class="eyebrow">Medical records</div>
-            <div class="stat">—</div>
-            <p class="muted">Your available records will appear here.</p>
+            <div class="eyebrow">Care teams</div>
+            <h3 class="panel-title">Assignments</h3>
+            <p class="muted">Connect doctors with the patients they look after.</p>
+            <a class="panel-link" href="{{ url_for('admin.assignments') }}">Doctor-patient assignments →</a>
+        </article>
+        <article class="panel">
+            <div class="eyebrow">Audit log</div>
+            <h3 class="panel-title">Activity history</h3>
+            <p class="muted">Review sign-ins, access and denied requests.</p>
+            <a class="panel-link" href="{{ url_for('admin.audit_log') }}">Open audit log →</a>
+        </article>
+        {% elif role == 'doctor' %}
+        <article class="panel">
+            <div class="eyebrow">Care team</div>
+            <h3 class="panel-title">My patients</h3>
+            <p class="muted">Your assigned patients and their records.</p>
+            <a class="panel-link" href="{{ url_for('records.doctor_home') }}">My patients →</a>
+        </article>
+        <article class="panel">
+            <div class="eyebrow">Security</div>
+            <h3 class="panel-title">Password</h3>
+            <p class="muted">Keep your account protected with a strong password.</p>
+            <a class="panel-link" href="{{ url_for('auth.change_password') }}">Change password →</a>
         </article>
         <article class="panel">
             <div class="eyebrow">Account status</div>
             <div class="stat">Active</div>
-            <p class="muted">Signed in as a {{ current_user.role.name }}.</p>
+            <p class="muted">Signed in as a {{ role }}.</p>
         </article>
+        {% else %}
+        <article class="panel">
+            <div class="eyebrow">Medical records</div>
+            <h3 class="panel-title">My records</h3>
+            <p class="muted">Your available records and test results.</p>
+            <a class="panel-link" href="{{ url_for('records.patient_home') }}">My records →</a>
+        </article>
+        <article class="panel">
+            <div class="eyebrow">Care team</div>
+            <h3 class="panel-title">My profile</h3>
+            <p class="muted">Your details and the doctors assigned to you.</p>
+            <a class="panel-link" href="{{ url_for('records.patient_profile') }}">My profile →</a>
+        </article>
+        <article class="panel">
+            <div class="eyebrow">Account status</div>
+            <div class="stat">Active</div>
+            <p class="muted">Signed in as a {{ role }}.</p>
+        </article>
+        {% endif %}
     </section>
 </main>
 {% endblock %}

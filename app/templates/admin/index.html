@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Admin | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Admin console</div>
+            <h1>Admin panel</h1>
+            <p class="muted">Accounts, care teams and system activity.</p>
+        </div>
+        <a class="button-primary" href="{{ url_for('admin.new_user') }}">Create account</a>
+    </div>
+    <section class="dashboard-grid">
+        <article class="panel stat-panel">
+            <div class="eyebrow">Doctors</div>
+            <div class="stat">{{ counts.get('doctor',0) }}</div>
+            <p class="stat-label">doctors</p>
+        </article>
+        <article class="panel stat-panel">
+            <div class="eyebrow">Patients</div>
+            <div class="stat">{{ counts.get('patient',0) }}</div>
+            <p class="stat-label">patients</p>
+        </article>
+        <article class="panel stat-panel">
+            <div class="eyebrow">Care teams</div>
+            <div class="stat">{{ n_assign }}</div>
+            <p class="stat-label">assignments</p>
+        </article>
+    </section>
+    <section class="panel">
+        <div class="actions">
+            <a class="button-primary" href="{{ url_for('admin.new_user') }}">Create account</a>
+            <a class="button-secondary" href="{{ url_for('admin.users') }}">Manage users</a>
+            <a class="button-secondary" href="{{ url_for('admin.assignments') }}">Doctor-patient assignments</a>
+            <a class="button-secondary" href="{{ url_for('admin.audit_log') }}">Audit log</a>
+        </div>
+    </section>
+</main>
+{% endblock %}

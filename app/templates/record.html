@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ view.title }} | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Medical record</div>
+            <h1>{{ view.title }}</h1>
+            <p class="record-meta">Patient: {{ patient.full_name }} &middot; Written by: {{ doctor.full_name }} &middot; {{ view.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</p>
+        </div>
+    </div>
+    <section class="panel">
+        {% if view.integrity_ok %}
+        <p class="notice notice-ok">&#10003; Integrity verified (signature valid, data decrypted).</p>
+        <div class="eyebrow">Diagnosis</div>
+        <pre class="note">{{ view.diagnosis }}</pre>
+        <div class="eyebrow">Test results</div>
+        <pre class="note">{{ view.test_results }}</pre>
+        {% else %}
+        <p class="notice notice-bad">&#9888; Integrity check failed. This record was modified outside the application, so its content is not shown. The event has been logged.</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

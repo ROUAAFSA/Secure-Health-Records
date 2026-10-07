@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Assignments | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Admin console</div>
+            <h1>Doctor-patient assignments</h1>
+            <p class="muted">Doctors can only see the patients assigned to them.</p>
+        </div>
+    </div>
+    <div class="stack">
+        <section class="panel">
+            <h2>New assignment</h2>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="doctor_id">Doctor</label>
+                        <select id="doctor_id" name="doctor_id">{% for d in doctors %}<option value="{{ d.id }}">{{ d.full_name }} ({{ d.username }})</option>{% endfor %}</select>
+                    </div>
+                    <div class="form-group">
+                        <label for="patient_id">Patient</label>
+                        <select id="patient_id" name="patient_id">{% for p in patients %}<option value="{{ p.id }}">{{ p.full_name }} ({{ p.username }})</option>{% endfor %}</select>
+                    </div>
+                </div>
+                <button class="button-primary" type="submit">Assign</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>Current assignments</h2>
+            <div class="table-wrap">
+            <table>
+                <tr><th>Doctor</th><th>Patient</th><th>Since</th><th></th></tr>
+                {% for a in rows %}<tr>
+                    <td>{{ names[a.doctor_id].full_name }}</td><td>{{ names[a.patient_id].full_name }}</td><td>{{ a.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td><form class="inline" method="post" action="{{ url_for('admin.delete_assignment', assignment_id=a.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-small button-danger" type="submit">Remove</button></form></td>
+                </tr>{% else %}<tr><td colspan="4" class="muted">No assignments.</td></tr>{% endfor %}
+            </table>
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}

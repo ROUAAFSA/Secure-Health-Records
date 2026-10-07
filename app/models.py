@@ -1,10 +1,16 @@
-from datetime import datetime
+"""SQLAlchemy models. Column names match sql/schema.sql (the MariaDB source of truth)."""
+from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from flask_login import UserMixin
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
+
+
+def utcnow() -> datetime:
+    """Naive UTC 'now' (DB columns are naive DATETIME). Replaces deprecated utcnow()."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Role(Base):
@@ -22,84 +28,81 @@ class User(UserMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), nullable=False)
 
-    role: Mapped[Role] = relationship(back_populates="users")
-    doctor_assignments: Mapped[list["DoctorPatientAssignment"]] = relationship(
-        back_populates="doctor",
-        foreign_keys="DoctorPatientAssignment.doctor_id",
-    )
-    patient_assignments: Mapped[list["DoctorPatientAssignment"]] = relationship(
-        back_populates="patient",
-        foreign_keys="DoctorPatientAssignment.patient_id",
-    )
-    medical_records: Mapped[list["MedicalRecord"]] = relationship(
-        back_populates="patient",
-        foreign_keys="MedicalRecord.patient_id",
-    )
-    authored_records: Mapped[list["MedicalRecord"]] = relationship(
-        back_populates="doctor",
-        foreign_keys="MedicalRecord.doctor_id",
-    )
+    # lazy="joined": the role is loaded with the user, so current_user.role_name
+    # keeps working after the DB session used by the user_loader is closed.
+    role: Mapped[Role] = relationship(back_populates="users", lazy="joined")
+
+    @property
+    def role_name(self) -> str:
+        return self.role.name
 
 
 class DoctorPatientAssignment(Base):
     __tablename__ = "doctor_patient_assignments"
-    __table_args__ = (
-        UniqueConstraint("doctor_id", "patient_id", name="uq_doctor_patient"),
-    )
+    __table_args__ = (UniqueConstraint("doctor_id", "patient_id", name="uq_doctor_patient"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     doctor_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     patient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
-    doctor: Mapped[User] = relationship(
-        back_populates="doctor_assignments",
-        foreign_keys=[doctor_id],
-    )
-    patient: Mapped[User] = relationship(
-        back_populates="patient_assignments",
-        foreign_keys=[patient_id],
-    )
+    doctor: Mapped[User] = relationship(foreign_keys=[doctor_id])
+    patient: Mapped[User] = relationship(foreign_keys=[patient_id])
 
 
 class MedicalRecord(Base):
+    """A doctor's note. diagnosis/test_results hold AES-256-GCM ciphertext tokens,
+    never plaintext. `signature` is an HMAC-SHA256 over the row (see app/crypto.py)."""
+
     __tablename__ = "medical_records"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     patient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     doctor_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     diagnosis: Mapped[str] = mapped_column(Text, nullable=False)
     test_results: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
-        nullable=False,
-    )
+    signature: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
-    patient: Mapped[User] = relationship(
-        back_populates="medical_records",
-        foreign_keys=[patient_id],
-    )
-    doctor: Mapped[User] = relationship(
-        back_populates="authored_records",
-        foreign_keys=[doctor_id],
-    )
+    patient: Mapped[User] = relationship(foreign_keys=[patient_id])
+    doctor: Mapped[User] = relationship(foreign_keys=[doctor_id])
+
+
+class UserSession(Base):
+    """Server-side session record. The browser cookie only carries a random id;
+    we store its SHA-256 here so a DB leak does not leak usable session ids."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    last_active: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp(), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    role: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    action: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    resource_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(10), nullable=False)  # success | denied | failure
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    detail: Mapped[str | None] = mapped_column(String(255), nullable=True)

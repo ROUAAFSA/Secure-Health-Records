@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} | CareBridge Health{% endblock %}
+{% block content %}
+<main class="auth-page">
+    <section class="auth-card">
+        <div class="eyebrow">Something went wrong</div>
+        <div class="error-code">{{ code }}</div>
+        <p class="muted">{{ message }}</p>
+        {% if ref %}<p class="muted">Reference: {{ ref }}</p>{% endif %}
+        <p class="auth-foot"><a href="{{ url_for('index') }}">← Back to home</a></p>
+    </section>
+</main>
+{% endblock %}

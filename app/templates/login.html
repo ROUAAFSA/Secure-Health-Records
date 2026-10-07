@@ -6,14 +6,15 @@
         <div class="eyebrow">Welcome back</div>
         <h1>Log in to your account</h1>
         <p class="muted">Access your care dashboard securely.</p>
-        <form method="post">
+        <form method="post" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="username">Username</label>
-                <input id="username" name="username" autocomplete="username" required>
+                <input id="username" name="username" maxlength="64" required autofocus>
             </div>
             <div class="form-group">
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <input id="password" name="password" type="password" maxlength="128" required>
             </div>
             <button class="button-primary form-submit" type="submit">Log in</button>
         </form>
