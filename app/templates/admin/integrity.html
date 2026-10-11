@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Integrity ledger | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Admin console</div>
+            <h1>Hierarchical Integrity Ledger</h1>
+            <p class="muted">Audit events are hashed into Merkle batches, and each batch is chained to the one before it. Any edit to a stored event breaks the chain.</p>
+        </div>
+        <form method="post" action="{{ url_for('integrity.verify') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button-primary" type="submit">Verify integrity</button>
+        </form>
+    </div>
+    <div class="stack">
+        {% if report %}
+            {% if report.ok %}
+            <section class="integrity-banner integrity-ok">
+                <strong>&#10003; Integrity verified</strong>
+                <span>{{ report.batches|length }} batch(es) and {{ report.events_checked }} sealed event(s) are consistent.</span>
+            </section>
+            {% else %}
+            {% set f = report.first_failure %}
+            <section class="integrity-banner integrity-bad">
+                <strong>&#10007; DATA TAMPERING DETECTED</strong>
+                <span>Batch {{ f.batch_id }}{% if f.record_id is not none %} / Record {{ f.record_id }}{% endif %}: {{ f.reason }}.</span>
+                {% if f.record_id is not none %}<a class="panel-link" href="{{ url_for('integrity.proof', audit_id=f.record_id) }}">Open record certificate &rarr;</a>{% endif %}
+            </section>
+            <section class="panel">
+                <h2>Problems found ({{ report.problems|length }})</h2>
+                <div class="table-wrap">
+                <table>
+                    <tr><th>Batch</th><th>Log entry</th><th>What happened</th><th>Originally recorded</th><th></th></tr>
+                    {% for pr in report.problems %}<tr>
+                        <td>#{{ pr.batch_id }}</td>
+                        <td>{% if pr.record_id is not none %}<strong>#{{ pr.record_id }}</strong>{% else %}whole batch{% endif %}</td>
+                        <td>{{ pr.reason|capitalize }}</td>
+                        <td>{% if pr.recorded_at %}{{ pr.recorded_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC{% else %}-{% endif %}</td>
+                        <td>{% if pr.record_id is not none %}<a href="{{ url_for('integrity.proof', audit_id=pr.record_id) }}">Certificate &rarr;</a>{% endif %}</td>
+                    </tr>{% endfor %}
+                </table>
+                </div>
+                <p class="muted">The ledger stores fingerprints, not content, so it can prove an entry was changed or deleted but cannot show what it used to say.</p>
+            </section>
+            {% endif %}
+        {% endif %}
+
+        <section class="dashboard-grid">
+            <article class="panel stat-panel"><div class="eyebrow">Sealed batches</div><div class="stat">{{ total_batches }}</div><p class="stat-label">Merkle roots in the chain</p></article>
+            <article class="panel stat-panel"><div class="eyebrow">Pending events</div><div class="stat">{{ pending }}</div><p class="stat-label">sealed every {{ batch_size }} events</p></article>
+            <article class="panel stat-panel">
+                <div class="eyebrow">Chain head</div>
+                <div class="mono small">{{ head[:16] }}&hellip;{{ head[-8:] }}</div>
+                <p class="stat-label">Note this value somewhere outside the database: it detects deletion of the newest batches.</p>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="actions">
+                <form class="inline" method="post" action="{{ url_for('integrity.seal') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button-secondary" type="submit" {% if not pending %}disabled{% endif %}>Seal {{ pending }} pending event(s) now</button>
+                </form>
+                <a class="button-secondary" href="{{ url_for('admin.audit_log') }}">Audit log</a>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Chain of batches</h2>
+            <div class="table-wrap">
+            <table>
+                <tr><th>Batch</th><th>Audit ids</th><th>Events</th><th>Merkle root</th><th>Previous hash</th><th>Chain hash</th><th>Status</th></tr>
+                {% for b in batches %}{% set s = status.get(b.id) %}<tr>
+                    <td>#{{ b.id }}</td>
+                    <td>{{ b.first_audit_id }}&ndash;{{ b.last_audit_id }}</td>
+                    <td>{{ b.event_count }}</td>
+                    <td class="mono small">{{ b.merkle_root[:12] }}&hellip;</td>
+                    <td class="mono small">{{ b.prev_hash[:12] }}&hellip;</td>
+                    <td class="mono small">{{ b.chain_hash[:12] }}&hellip;</td>
+                    <td>{% if s is none %}<span class="pill">not checked</span>
+                        {% elif s.ok %}<span class="pill pill-ok">valid</span>
+                        {% else %}<span class="pill pill-bad">FAILED</span>{% endif %}</td>
+                </tr>{% else %}<tr><td colspan="7" class="muted">No batches sealed yet.</td></tr>{% endfor %}
+            </table>
+            </div>
+            {% if total_batches > shown %}<p class="muted">Showing the newest {{ shown }} of {{ total_batches }} batches. Verification always checks all of them.</p>{% endif %}
+        </section>
+    </div>
+</main>
+{% endblock %}

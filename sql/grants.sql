@@ -23,4 +23,7 @@ GRANT SELECT, INSERT ON health_records.medical_records TO 'hr_app'@'localhost', 
 GRANT SELECT, INSERT, UPDATE ON health_records.user_sessions TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
 -- audit log: insert (always) + select (so the admin panel can display it). Still NO update/delete.
 GRANT SELECT, INSERT ON health_records.audit_logs TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
+-- integrity ledger: insert + select only -> the app itself can never rewrite or delete ledger rows
+GRANT SELECT, INSERT ON health_records.ledger_events TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON health_records.ledger_batches TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
 FLUSH PRIVILEGES;

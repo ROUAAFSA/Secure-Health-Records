@@ -37,6 +37,12 @@
             <p class="muted">Review sign-ins, access and denied requests.</p>
             <a class="panel-link" href="{{ url_for('admin.audit_log') }}">Open audit log →</a>
         </article>
+        <article class="panel">
+            <div class="eyebrow">Integrity</div>
+            <h3 class="panel-title">Tamper-evident ledger</h3>
+            <p class="muted">Verify that the audit trail has not been altered.</p>
+            <a class="panel-link" href="{{ url_for('integrity.index') }}">Open integrity ledger →</a>
+        </article>
         {% elif role == 'doctor' %}
         <article class="panel">
             <div class="eyebrow">Care team</div>

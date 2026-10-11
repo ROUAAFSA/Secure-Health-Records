@@ -180,3 +180,13 @@ pre.note { background: var(--mint); border: 1px solid var(--line); border-radius
     .page { padding-top: 28px; }
 }
 .dashboard-grid + .panel { margin-top: 20px; }
+
+/* Hierarchical Integrity Ledger */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+.small { font-size: 12px; }
+.integrity-banner { background: #fff4dc; border: 1px solid #f1d598; border-radius: 12px; color: #735316; display: grid; gap: 4px; padding: 16px 20px; }
+.integrity-banner strong { font-size: 18px; }
+.integrity-ok { background: #e3f6ec; border-color: #b9e4cd; color: #11704a; }
+.integrity-bad { background: #fff1f0; border-color: #f3c4bf; color: #8f251b; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+th { text-align: left; }

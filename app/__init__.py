@@ -15,6 +15,7 @@ from .crypto import load_crypto
 from .csrf import init_csrf
 from .database import get_db, initialize_database
 from .hardening import init_hardening
+from .integrity import integrity
 from .models import User
 from .ratelimit import SlidingWindowLimiter
 from .records import records
@@ -62,6 +63,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         IP_FAIL_LIMIT=10, IP_FAIL_WINDOW_SECONDS=300,           # per client IP
         REGISTER_LIMIT=5, REGISTER_WINDOW_SECONDS=3600,
         MAX_CONTENT_LENGTH=256 * 1024,                          # reject huge requests (413)
+        LEDGER_BATCH_SIZE=int(os.getenv("LEDGER_BATCH_SIZE", "5")),  # audit events per Merkle batch
     )
     if test_config is not None:
         app.config.update(test_config)
@@ -117,7 +119,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     init_csrf(app)          # registered after the session check on purpose
     init_hardening(app)
-    for bp in (auth, admin, records):
+    for bp in (auth, admin, records, integrity):
         app.register_blueprint(bp)
 
     @app.get("/")

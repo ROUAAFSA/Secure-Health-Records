@@ -81,3 +81,22 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     detail VARCHAR(255) NULL,
     INDEX idx_ts (ts), INDEX idx_user (user_id), INDEX idx_action (action)
 ) ENGINE=InnoDB;
+
+-- Hierarchical Integrity Ledger (Merkle batches + hash chain over audit_logs). Insert-only.
+CREATE TABLE IF NOT EXISTS ledger_events (
+    audit_id BIGINT PRIMARY KEY,           -- = audit_logs.id (deliberately no FK: deleting an audit row must be DETECTED, not blocked)
+    event_hash CHAR(64) NOT NULL,          -- SHA-256 of the audit row's content
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ledger_batches (
+    id INT PRIMARY KEY,                    -- 1, 2, 3, ... (assigned by the app; the PK stops two workers sealing the same batch)
+    first_audit_id BIGINT NOT NULL,
+    last_audit_id BIGINT NOT NULL,
+    event_count INT NOT NULL,
+    merkle_root CHAR(64) NOT NULL,
+    prev_hash CHAR(64) NOT NULL,           -- chain_hash of the previous batch (64 zeros for batch 1)
+    chain_hash CHAR(64) NOT NULL,
+    signature CHAR(64) NOT NULL,           -- HMAC-SHA256(RECORD_HMAC_KEY, chain_hash)
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;

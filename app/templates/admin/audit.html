@@ -30,12 +30,13 @@
         <section class="panel">
             <div class="table-wrap">
             <table>
-                <tr><th>Time (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Resource</th><th>Outcome</th><th>IP</th><th>Detail</th></tr>
+                <tr><th>Time (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Resource</th><th>Outcome</th><th>IP</th><th>Detail</th><th>Proof</th></tr>
                 {% for r in rows %}<tr>
                     <td>{{ r.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.user_id or '-' }}</td><td>{{ r.role or '-' }}</td><td>{{ r.action }}</td>
                     <td>{{ r.resource_type or '' }} {{ r.resource_id or '' }}</td>
                     <td><span class="pill {{ 'pill-ok' if r.outcome=='success' else 'pill-bad' }}">{{ r.outcome }}</span></td><td>{{ r.ip or '' }}</td><td>{{ r.detail or '' }}</td>
-                </tr>{% else %}<tr><td colspan="8" class="muted">No entries.</td></tr>{% endfor %}
+                    <td><a href="{{ url_for('integrity.proof', audit_id=r.id) }}">#{{ r.id }}</a></td>
+                </tr>{% else %}<tr><td colspan="9" class="muted">No entries.</td></tr>{% endfor %}
             </table>
             </div>
             <div class="pager">

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Integrity certificate | CareBridge Health{% endblock %}
+{% block content %}
+<main class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <div class="eyebrow">Admin console</div>
+            <h1>Integrity certificate</h1>
+            <p class="muted">Is log entry #{{ p.audit_id }} still exactly as it was when it was recorded?</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('integrity.index') }}">&larr; Integrity ledger</a>
+    </div>
+    <div class="stack">
+        {% if p.batch_id is none %}
+        <section class="integrity-banner">
+            <strong>Waiting to be sealed</strong>
+            <span>{% if not p.record_ok %}This entry has already changed since it was recorded.{% else %}This entry is recorded but not locked into the ledger yet. It is sealed automatically when enough new events arrive, or when you press "Seal pending events now".{% endif %}</span>
+        </section>
+        {% elif p.verified %}
+        <section class="integrity-banner integrity-ok"><strong>&#10003; VERIFIED</strong><span>This entry is authentic: it has not been changed, deleted or moved since it was recorded.</span></section>
+        {% else %}
+        <section class="integrity-banner integrity-bad"><strong>&#10007; NOT VERIFIED</strong>
+            <span>{% if not p.record_ok %}{% if not entry %}This entry was deleted from the database.{% else %}This entry was changed after it was recorded.{% endif %}{% elif not p.proof_ok %}The ledger's own records for this entry were altered.{% else %}The ledger history before this entry was altered.{% endif %}</span>
+        </section>
+        {% endif %}
+
+        <section class="panel">
+            <h2>What was recorded</h2>
+            {% if entry %}
+            <p><strong>{{ entry.action }}</strong> ({{ entry.outcome }}) on {{ entry.ts.strftime('%Y-%m-%d at %H:%M:%S') }} UTC{% if entry.user_id %}, by user {{ entry.user_id }}{% endif %}.</p>
+            {% else %}
+            <p><span class="pill pill-bad">row missing</span> The original entry can no longer be found in the audit log.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h2>The three checks</h2>
+            <div class="table-wrap">
+            <table>
+                <tr>
+                    <td>{% if p.record_ok %}<span class="pill pill-ok">&#10003; Pass</span>{% else %}<span class="pill pill-bad">&#10007; Fail</span>{% endif %}</td>
+                    <td><strong>1. Entry unchanged</strong><br><span class="muted">The entry still matches the digital fingerprint taken when it was recorded.{% if not p.record_ok %} {{ 'It was deleted.' if not entry else 'It was modified.' }}{% endif %}</span></td>
+                </tr>
+                <tr>
+                    <td>{% if p.batch_id is none %}<span class="pill">&mdash; Waiting</span>{% elif p.proof_ok %}<span class="pill pill-ok">&#10003; Pass</span>{% else %}<span class="pill pill-bad">&#10007; Fail</span>{% endif %}</td>
+                    <td><strong>2. Locked into a sealed group{% if p.batch_id is not none %} (#{{ p.batch_id }}){% endif %}</strong><br><span class="muted">The entry's fingerprint is part of a group of events that was sealed together with a single combined fingerprint.</span></td>
+                </tr>
+                <tr>
+                    <td>{% if p.batch_id is none %}<span class="pill">&mdash; Waiting</span>{% elif p.chain_ok %}<span class="pill pill-ok">&#10003; Pass</span>{% else %}<span class="pill pill-bad">&#10007; Fail</span>{% endif %}</td>
+                    <td><strong>3. History intact</strong><br><span class="muted">Every sealed group up to this one is linked to the one before it, and none has been altered or removed.</span></td>
+                </tr>
+            </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <details>
+                <summary><strong>Technical details</strong></summary>
+                <div class="table-wrap">
+                <table>
+                    <tr><th>Entry fingerprint (SHA-256)</th><td class="mono small">{{ p.event_hash }}</td></tr>
+                    <tr><th>Group's combined fingerprint (Merkle root)</th><td class="mono small">{{ p.merkle_root or '-' }}</td></tr>
+                </table>
+                </div>
+                {% if p.path %}
+                <p class="muted">Merkle proof path: starting from the entry fingerprint and combining it with each hash below in order (L = placed on the left, R = on the right) must give the combined fingerprint above.</p>
+                <ol class="mono small">{% for side, sib in p.path %}<li>{{ side }} &nbsp;{{ sib }}</li>{% endfor %}</ol>
+                {% endif %}
+            </details>
+        </section>
+    </div>
+</main>
+{% endblock %}

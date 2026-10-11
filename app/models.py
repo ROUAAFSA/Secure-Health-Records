@@ -109,3 +109,38 @@ class AuditLog(Base):
     outcome: Mapped[str] = mapped_column(String(10), nullable=False)  # success | denied | failure
     ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     detail: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class LedgerEvent(Base):
+    """Hierarchical Integrity Ledger, layer 0: one row per audit_logs row.
+
+    `event_hash` is SHA-256 over the audit row's content (see app/ledger.py).
+    Insert-only: the app account has no UPDATE/DELETE on this table."""
+
+    __tablename__ = "ledger_events"
+
+    audit_id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=False)
+    event_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class LedgerBatch(Base):
+    """Hierarchical Integrity Ledger, layers 1+2: a sealed batch of events.
+
+    merkle_root  = Merkle root over the event hashes of audit ids first_audit_id..last_audit_id
+    prev_hash    = chain_hash of the previous batch (64 zeros for batch 1)
+    chain_hash   = SHA-256(batch header incl. merkle_root and prev_hash)
+    signature    = HMAC(RECORD_HMAC_KEY, chain_hash): stops someone with only DB access
+                   from recomputing the whole chain after tampering."""
+
+    __tablename__ = "ledger_batches"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)  # 1, 2, 3, ...
+    first_audit_id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), nullable=False)
+    last_audit_id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), nullable=False)
+    event_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    merkle_root: Mapped[str] = mapped_column(String(64), nullable=False)
+    prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    chain_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    signature: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
