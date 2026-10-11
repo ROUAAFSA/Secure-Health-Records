@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS medical_records (
     title VARCHAR(200) NOT NULL DEFAULT '',
     diagnosis TEXT NOT NULL,        -- AES-256-GCM ciphertext token ("v1:...")
     test_results TEXT NOT NULL,     -- AES-256-GCM ciphertext token ("v1:...")
+    attachment_name VARCHAR(255) NULL,
+    attachment_content TEXT NULL,   -- legacy encrypted attachment data; no longer exposed
     signature CHAR(64) NOT NULL DEFAULT '',  -- HMAC-SHA256 hex over the row
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

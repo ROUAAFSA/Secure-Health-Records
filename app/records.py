@@ -1,4 +1,5 @@
 """Doctor and patient medical features."""
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import select
@@ -10,31 +11,13 @@ from .models import DoctorPatientAssignment, MedicalRecord, User
 
 records = Blueprint("records", __name__)
 
-MAX_TITLE, MAX_FIELD, MAX_UPLOAD = 200, 10_000, 64 * 1024
+MAX_TITLE, MAX_FIELD = 200, 10_000
 
 
 def _deny_not_found(resource_type: str, resource_id) -> None:
     """Row-level failure: audit it, and answer 404 so ids cannot be probed (anti-IDOR/enumeration)."""
     audit.log("access_denied", "denied", resource_type=resource_type, resource_id=resource_id, detail="row-level check")
     abort(404)
-
-
-def _read_upload(file_storage) -> tuple[str, str | None]:
-    """Optional .txt upload. Content is kept in memory and stored encrypted in the DB;
-    nothing is ever written to disk, so no path traversal / uploaded-script risk."""
-    if file_storage is None or not file_storage.filename:
-        return "", None
-    if not file_storage.filename.lower().endswith(".txt"):
-        return "", "Only .txt files can be uploaded."
-    data = file_storage.stream.read(MAX_UPLOAD + 1)
-    if len(data) > MAX_UPLOAD:
-        return "", "Uploaded file is too large (max 64 KB)."
-    if b"\x00" in data:
-        return "", "Uploaded file must be plain text."
-    try:
-        return data.decode("utf-8"), None
-    except UnicodeDecodeError:
-        return "", "Uploaded file must be UTF-8 text."
 
 
 # ------------------------------------------------------------------ doctor
@@ -72,16 +55,15 @@ def create_note(patient_id: int):
     title = request.form.get("title", "").strip()
     diagnosis = request.form.get("diagnosis", "").strip()
     results = request.form.get("test_results", "").strip()
-    upload_text, upload_err = _read_upload(request.files.get("results_file"))
-    errors = [upload_err] if upload_err else []
-    if upload_text:
-        results = f"{results}\n\n{upload_text.strip()}".strip()
+    errors = []
     if not title or len(title) > MAX_TITLE:
         errors.append(f"Title is required (max {MAX_TITLE} characters).")
     if not diagnosis or len(diagnosis) > MAX_FIELD:
         errors.append(f"Diagnosis is required (max {MAX_FIELD} characters).")
-    if not results or len(results) > MAX_FIELD:
-        errors.append(f"Test results are required (max {MAX_FIELD} characters).")
+    if len(results) > MAX_FIELD:
+        errors.append(f"Test results must be at most {MAX_FIELD} characters.")
+    if not results:
+        errors.append("Test results are required.")
     if errors:
         with get_db() as db:
             patient = db.get(User, patient_id)

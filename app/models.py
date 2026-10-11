@@ -73,6 +73,8 @@ class MedicalRecord(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     diagnosis: Mapped[str] = mapped_column(Text, nullable=False)
     test_results: Mapped[str] = mapped_column(Text, nullable=False)
+    attachment_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    attachment_content: Mapped[str | None] = mapped_column(Text, nullable=True)
     signature: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

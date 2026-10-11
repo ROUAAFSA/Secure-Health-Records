@@ -17,7 +17,7 @@
         </section>
         <section class="panel">
             <h2>New note</h2>
-            <form method="post" action="{{ url_for('records.create_note', patient_id=patient.id) }}" enctype="multipart/form-data">
+            <form method="post" action="{{ url_for('records.create_note', patient_id=patient.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="title">Title</label>
@@ -30,10 +30,6 @@
                 <div class="form-group">
                     <label for="test_results">Test results</label>
                     <textarea id="test_results" name="test_results" maxlength="10000">{{ form.get('test_results','') }}</textarea>
-                </div>
-                <div class="form-group">
-                    <label for="results_file">Or upload results (.txt, max 64 KB)</label>
-                    <input id="results_file" name="results_file" type="file" accept=".txt,text/plain">
                 </div>
                 <button class="button-primary" type="submit">Save note</button>
             </form>

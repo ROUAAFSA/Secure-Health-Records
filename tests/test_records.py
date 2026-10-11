@@ -1,5 +1,3 @@
-import io
-
 from sqlalchemy import select, text
 
 from app.database import get_db
@@ -80,20 +78,6 @@ def test_xss_is_escaped(browser, ids):
            token_from=f"/doctor/patients/{ids['pat_omar']}")
     html = d.get(f"/doctor/patients/{ids['pat_omar']}").get_data(as_text=True)
     assert "<script>alert(1)" not in html and "&lt;script&gt;" in html
-
-
-def test_txt_upload_accepted_other_types_rejected(browser, ids):
-    d = browser(); d.login("dr_smith")
-    url = f"/doctor/patients/{ids['pat_omar']}/notes"
-    ok = d.post(url, {"title": "Lab", "diagnosis": "d", "results_file": (io.BytesIO(b"WBC 6.1"), "lab.txt")},
-                token_from=f"/doctor/patients/{ids['pat_omar']}", content_type="multipart/form-data")
-    assert ok.status_code == 302
-    bad = d.post(url, {"title": "Lab2", "diagnosis": "d", "results_file": (io.BytesIO(b"<?php ?>"), "shell.php")},
-                 token_from=f"/doctor/patients/{ids['pat_omar']}", content_type="multipart/form-data")
-    assert bad.status_code == 400
-    big = d.post(url, {"title": "Lab3", "diagnosis": "d", "results_file": (io.BytesIO(b"a" * 70_000), "big.txt")},
-                 token_from=f"/doctor/patients/{ids['pat_omar']}", content_type="multipart/form-data")
-    assert big.status_code == 400
 
 
 def test_audit_trail_records_who_wrote_and_viewed(app, browser, ids):
