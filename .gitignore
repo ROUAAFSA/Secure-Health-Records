@@ -8,3 +8,4 @@ htmlcov/
 instance/
 *.db
 *.log
+certs/*.key
