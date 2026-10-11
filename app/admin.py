@@ -45,8 +45,15 @@ def new_user():
     with get_db() as db:
         if db.scalar(select(User.id).where((User.username == form["username"]) | (User.email == form["email"]))):
             return render_template("admin/new_user.html", form=form, errors=["Username or email already exists."]), 400
-        user = create_user(db, username=form["username"], email=form["email"], password=password,
-                           full_name=form["full_name"], role_name=form["role"])
+        user = create_user(
+                        db,
+                        username=form["username"],
+                        email=form["email"],
+                        password=password,
+                        full_name=form["full_name"],
+                        role_name=form["role"],
+                        must_change_password=True,
+        ) 
         db.commit()
         audit.log("user_create", "success", resource_type="user", resource_id=user.id, detail=f"role={form['role']}")
     flash(f"Created {form['role']} account '{form['username']}'.")

@@ -103,6 +103,16 @@ def create_app(test_config: dict | None = None) -> Flask:
             flask_session.clear()
             flash("Your session expired. Please log in again.")
             return redirect(url_for("auth.login"))
+        if (
+            current_user.must_change_password
+            and request.endpoint not in {
+                "auth.change_password",
+                "auth.logout",
+                "static",
+            }
+        ):
+            return redirect(url_for("auth.change_password"))
+
         return None
 
     init_csrf(app)          # registered after the session check on purpose

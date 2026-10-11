@@ -35,15 +35,27 @@ def validate_new_account(username: str, email: str, password: str, full_name: st
     return errors
 
 
-def create_user(db, *, username, email, password, full_name, role_name) -> User:
+
+def create_user(
+    db, *, username, email, password, full_name, role_name,
+    must_change_password=False
+) -> User:
     role = db.scalar(select(Role).where(Role.name == role_name))
     if role is None:
         raise ValueError("unknown role")
-    user = User(username=username, email=email, full_name=full_name, role=role,
-                password_hash=generate_password_hash(password))
+
+    user = User(
+        username=username,
+        email=email,
+        full_name=full_name,
+        role=role,
+        password_hash=generate_password_hash(password),
+        must_change_password=must_change_password,
+    )
     db.add(user)
     db.flush()
     return user
+
 
 
 @auth.route("/register", methods=["GET", "POST"])
@@ -127,8 +139,13 @@ def login():
             sessions.start(db, user.id)
             db.commit()
             audit.log("login", "success", user_id=user.id, role=user.role_name)
-            return redirect(url_for("auth.dashboard"))  # we never follow a ?next= param (open redirect)
-        db.commit()
+
+            if user.must_change_password:
+                return redirect(url_for("auth.change_password"))
+
+            return redirect(url_for("auth.dashboard"))
+            
+            db.commit()
         uid = user.id if user is not None else None
         urole = user.role_name if user is not None else None
 
@@ -175,6 +192,7 @@ def change_password():
             audit.log("password_change", "failure", detail="validation/current password")
             return render_template("change_password.html", errors=errors), 400
         user.password_hash = generate_password_hash(new)
+        user.must_change_password = False
         db.commit()
         sessions.revoke_all(db, user.id, keep_current=True)  # log out every other device
     audit.log("password_change", "success")
