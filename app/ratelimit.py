@@ -1,5 +1,5 @@
-"""Tiny in-memory sliding-window limiter (per process; fine for this single-process app).
-For multi-process deployment, move this to Redis or the DB."""
+
+"""Tiny in-memory sliding-window limiter (per process)."""
 import threading
 import time
 from collections import defaultdict, deque
@@ -7,8 +7,9 @@ from collections import defaultdict, deque
 
 class SlidingWindowLimiter:
     def __init__(self, limit: int, window_seconds: int):
-        self.limit, self.window = limit, window_seconds
-        self._hits: dict[str, deque] = defaultdict(deque)
+        self.limit = limit
+        self.window = window_seconds
+        self._hits = defaultdict(deque)
         self._lock = threading.Lock()
 
     def _prune(self, q: deque, now: float) -> None:
@@ -16,13 +17,15 @@ class SlidingWindowLimiter:
             q.popleft()
 
     def check(self, key: str) -> tuple[bool, int]:
-        """(allowed, retry_after_seconds). Does not count a hit."""
+        """Return (allowed, retry_after_seconds) without counting a hit."""
         now = time.monotonic()
         with self._lock:
             q = self._hits[key]
             self._prune(q, now)
             if len(q) >= self.limit:
-                return False, max(1, int(self.window - (now - q[0])))
+                return False, max(
+                    1, int(self.window - (now - q[0]))
+                )
             return True, 0
 
     def hit(self, key: str) -> None:

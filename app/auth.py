@@ -145,9 +145,10 @@ def login():
 
             return redirect(url_for("auth.dashboard"))
             
-            db.commit()
+        db.commit()
         uid = user.id if user is not None else None
         urole = user.role_name if user is not None else None
+
 
     limiter.hit(ip)
     audit.log("login", "failure", user_id=uid, role=urole, detail=f"{reason}; username={username}")

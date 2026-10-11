@@ -80,6 +80,31 @@ def toggle_user(user_id: int):
     return redirect(url_for("admin.users"))
 
 
+@admin.post("/users/<int:user_id>/unlock")
+@role_required("admin")
+def unlock_user(user_id: int):
+    with get_db() as db:
+        user = db.get(User, user_id)
+
+        if user is None:
+            abort(404)
+
+        # Clear the login lockout and failed-attempt counter.
+        user.locked_until = None
+        user.failed_login_attempts = 0
+        db.commit()
+
+        audit.log(
+            "account_unlock",
+            "success",
+            resource_type="user",
+            resource_id=user.id,
+        )
+
+    flash(f"Account '{user.username}' unlocked successfully.")
+    return redirect(url_for("admin.users"))
+
+
 @admin.route("/assignments", methods=["GET", "POST"])
 @role_required("admin")
 def assignments():

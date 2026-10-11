@@ -1,4 +1,8 @@
+from urllib import response
+
 import pytest
+
+from tests.conftest import PASSWORD
 
 
 @pytest.mark.parametrize("path", ["/admin/", "/admin/users", "/admin/audit", "/admin/assignments", "/admin/users/new"])
@@ -77,9 +81,32 @@ def test_admin_creates_doctor_and_assigns(app, browser, ids):
         new_id = db.scalar(select(User.id).where(User.username == "dr_new"))
     r = a.post("/admin/assignments", {"doctor_id": new_id, "patient_id": ids["pat_omar"]}, token_from="/admin/assignments")
     assert r.status_code == 302
-    d = browser(); d.login("dr_new")
-    assert d.get(f"/doctor/patients/{ids['pat_omar']}").status_code == 200
+    d = browser()
+    d.login("dr_new")
 
+# The new doctor must change their password before accessing other pages.
+    password_page = d.get("/account/password")
+    assert password_page.status_code == 200
+
+# Complete the password change using the existing test helper's CSRF token.
+    from conftest import PASSWORD
+
+    new_password = PASSWORD + "ChangedPass123!"
+    response = d.post(
+        "/account/password",
+        {
+            "current_password": PASSWORD,
+            "new_password": new_password,
+            "confirm_password": new_password,
+       },
+       token_from="/account/password",
+)
+
+    assert response.status_code == 302
+
+# After changing the password, the doctor should access the assigned patient.
+    response = d.get(f"/doctor/patients/{ids['pat_omar']}")
+    assert response.status_code == 200
 
 def test_admin_cannot_disable_self(browser, ids):
     a = browser(); a.login("admin1")
