@@ -1,4 +1,4 @@
-"""Registration, login, logout, password change (Member A)."""
+"""Registration, login, logout and password change."""
 import re
 from datetime import timedelta
 
@@ -24,6 +24,7 @@ _DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
 def validate_new_account(username: str, email: str, password: str, full_name: str) -> list[str]:
+    """Validate username, email, full name and password; return a list of error messages (empty = valid)."""
     errors = []
     if not USERNAME_RE.match(username):
         errors.append("Username must be 3-64 characters: letters, digits, . _ -")
@@ -40,6 +41,7 @@ def create_user(
     db, *, username, email, password, full_name, role_name,
     must_change_password=False
 ) -> User:
+    """Create a User with a hashed password and the given role (flushes, does not commit)."""
     role = db.scalar(select(Role).where(Role.name == role_name))
     if role is None:
         raise ValueError("unknown role")
@@ -60,6 +62,7 @@ def create_user(
 
 @auth.route("/register", methods=["GET", "POST"])
 def register():
+    """Public self-registration. Always creates a 'patient' (role from the form is ignored). Rate limited per IP."""
     if request.method == "GET":
         return render_template("register.html", form={})
     limiter = current_app.extensions["register_limiter"]
@@ -91,6 +94,7 @@ def register():
 
 @auth.route("/login", methods=["GET", "POST"])
 def login():
+    """Authenticate: per-IP and per-account throttling, constant-time unknown-user handling, session start, audit logging."""
     if current_user.is_authenticated:
         return redirect(url_for("auth.dashboard"))
     if request.method == "GET":
@@ -158,12 +162,14 @@ def login():
 @auth.get("/dashboard")
 @login_required
 def dashboard():
+    """Landing page after login."""
     return render_template("dashboard.html")
 
 
 @auth.post("/logout")
 @login_required
 def logout():
+    """Revoke the server-side session, clear the cookie, audit the logout (POST only)."""
     with get_db() as db:
         sessions.revoke_current(db)  # server-side kill: the old cookie is useless afterwards
     audit.log("logout", "success")
@@ -176,6 +182,7 @@ def logout():
 @auth.route("/account/password", methods=["GET", "POST"])
 @login_required
 def change_password():
+    """Change password (checks current one, applies policy), clear must_change_password, sign out other devices."""
     if request.method == "GET":
         return render_template("change_password.html")
     current = request.form.get("current_password", "")

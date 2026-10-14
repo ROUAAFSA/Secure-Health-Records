@@ -1,3 +1,4 @@
+"""Application factory: loads config and secrets, wires security layers (sessions, CSRF, headers) and registers blueprints."""
 import logging
 import os
 from logging.handlers import RotatingFileHandler
@@ -24,11 +25,13 @@ PLACEHOLDER_SECRETS = {"", "local-development-key", "change-me"}
 
 
 def _env_bool(name: str, default: bool) -> bool:
+    """Read an environment variable as a boolean ('1/true/yes/on'); return `default` if unset."""
     val = os.getenv(name)
     return default if val is None else val.strip().lower() in ("1", "true", "yes", "on")
 
 
 def _setup_logging(app: Flask) -> None:
+    """Create logs/audit.log and logs/app.log (rotating, 1 MB x 5). Skipped when TESTING."""
     if app.config.get("TESTING"):
         return
     log_dir = Path(app.root_path).parent / "logs"
@@ -44,6 +47,7 @@ def _setup_logging(app: Flask) -> None:
 
 
 def create_app(test_config: dict | None = None) -> Flask:
+    """Build and configure the Flask app. Refuses to start without a strong SECRET_KEY and valid crypto keys (fail closed)."""
     load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
@@ -86,6 +90,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
+        """Flask-Login loader: return the active user for a session id, or None (disabled accounts are cut off at once)."""
         if not user_id.isdigit():
             return None
         with get_db() as db:
@@ -94,6 +99,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.before_request
     def _enforce_server_side_session():
+        """Before every request: check the server-side session (5-min inactivity, revocation) and force a password change when required."""
         if request.endpoint == "static" or not current_user.is_authenticated:
             return None
         with get_db() as db:
@@ -124,10 +130,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get("/")
     def index():
+        """Public landing page."""
         return render_template("index.html")
-
-    @app.get("/about")
-    def about():
-        return render_template("about.html")
 
     return app

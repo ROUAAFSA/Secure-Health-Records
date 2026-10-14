@@ -20,6 +20,7 @@ load_dotenv()
 
 
 def main() -> None:
+    """Backfill ledger events for existing audit rows, seal batches and print a verification result."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seal-all", action="store_true", help="also seal the last, partially filled batch")
     args = ap.parse_args()

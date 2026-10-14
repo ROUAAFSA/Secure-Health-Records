@@ -2,9 +2,24 @@
 """Re-encrypt medical records with replacement keys.
 
 Run from the project root with the OLD keys in .env and the NEW
-keys supplied through NEW_DATA_ENCRYPTION_KEY and NEW_RECORD_HMAC_KEY.
+keys supplied through NEW_DATA_ENCRYPTION_KEY and NEW_RECORD_HMAC_KEY:
 
-Back up the database before running.
+    python -m scripts.rotate_keys
+
+Every record is verified and decrypted with the old keys, then re-encrypted and
+re-signed with the new ones. Nothing is written unless every record passes.
+
+Before running:
+  * Back up the database.
+  * The script UPDATEs medical_records, which the restricted `hr_app` MariaDB account
+    is not allowed to do. Run it with a DBA-level DATABASE_URL (SQLite needs nothing special).
+
+After running:
+  * Replace DATA_ENCRYPTION_KEY and RECORD_HMAC_KEY in .env with the new values.
+  * Ledger batch signatures are NOT re-signed. They were made with the old RECORD_HMAC_KEY,
+    so "Verify integrity" will report them as invalid once the new HMAC key is in use.
+  * Records that carry the legacy attachment columns are not supported: their signature
+    covers extra fields, so they fail verification and the script aborts.
 """
 import os
 
@@ -19,6 +34,7 @@ from app.services import _aad, _signed_fields
 
 
 def main():
+    """Verify and decrypt all records with old keys, re-encrypt/sign with new keys, commit only if every record passed."""
     load_dotenv()
 
     new_enc = os.environ.get("NEW_DATA_ENCRYPTION_KEY")

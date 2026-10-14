@@ -1,3 +1,4 @@
+"""HTTPS entry point: starts the app on 127.0.0.1 with the local self-signed certificate."""
 from app import create_app
 
 import os
@@ -11,7 +12,9 @@ app = create_app()
 
 
 class QuietHandler(WSGIRequestHandler):
+    """Request handler that hides Werkzeug/Python version details from the Server header."""
     def version_string(self) -> str:  # do not advertise "Werkzeug/x Python/y" in the Server header
+        """Server header value."""
         return "SecureHealthRecords"
 
 if __name__ == "__main__":

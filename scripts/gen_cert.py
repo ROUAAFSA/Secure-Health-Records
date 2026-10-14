@@ -20,6 +20,7 @@ from cryptography.x509.oid import NameOID
 
 
 def main() -> None:
+    """Generate an RSA-2048 self-signed certificate and key into certs/."""
     out = Path("certs")
     out.mkdir(exist_ok=True)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

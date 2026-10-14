@@ -1,4 +1,4 @@
-"""B's database checks. Needs MariaDB, sql files loaded, DATABASE_URL pointing at
+"""Database privilege checks. Need MariaDB, sql files loaded, DATABASE_URL pointing at
 hr_app, and `python -m scripts.seed` run. Skipped on SQLite. Run: pytest -q"""
 import os
 

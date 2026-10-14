@@ -13,7 +13,7 @@ CREATE USER 'hr_app'@'127.0.0.1' IDENTIFIED BY 'root123.';
 
 -- roles: read only (roles are fixed and seeded by schema.sql)
 GRANT SELECT ON health_records.roles TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
--- users: Member A needs UPDATE (disable accounts, etc.)
+-- users: UPDATE is needed to disable accounts, unlock them and change passwords
 GRANT SELECT, INSERT, UPDATE ON health_records.users TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';
 -- assignments: admin panel creates and removes them
 GRANT SELECT, INSERT, DELETE ON health_records.doctor_patient_assignments TO 'hr_app'@'localhost', 'hr_app'@'127.0.0.1';

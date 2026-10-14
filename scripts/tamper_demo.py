@@ -21,6 +21,7 @@ load_dotenv()
 
 
 def main() -> None:
+    """List, modify or delete an audit row directly in the DB to demonstrate tamper detection."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default=os.getenv("DATABASE_URL", "sqlite:///health_records.db"))
     ap.add_argument("--audit-id", type=int)

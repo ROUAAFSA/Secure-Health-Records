@@ -20,8 +20,11 @@ MESSAGES = {
 
 
 def init_hardening(app) -> None:
+    """Register security-header and error-handler hooks on the app."""
     @app.after_request
     def _headers(resp):
+        """Add CSP, HSTS (HTTPS only), anti-framing, nosniff, referrer, permissions, cross-origin-opener and
+        no-store cache headers (not on static files) to every response."""
         h = resp.headers
         h["Content-Security-Policy"] = CSP
         h["X-Content-Type-Options"] = "nosniff"
@@ -38,12 +41,14 @@ def init_hardening(app) -> None:
 
     @app.errorhandler(HTTPException)
     def _http_error(e: HTTPException):
+        """Render a generic error page for HTTP errors (no internals disclosed)."""
         code = e.code or 500
         return render_template("error.html", code=code, message=MESSAGES.get(code, "Something went wrong.")), code
 
     @app.errorhandler(Exception)
     def _unexpected(e: Exception):
         # Full details go to the server log only. The user sees a reference id, never a stack trace.
+        """Catch-all: log the full exception with a random reference id, show only the id to the user."""
         ref = secrets.token_hex(4)
         logging.getLogger("shr.app").error("Unhandled exception ref=%s", ref, exc_info=e)
         return render_template("error.html", code=500, message="An internal error occurred.", ref=ref), 500

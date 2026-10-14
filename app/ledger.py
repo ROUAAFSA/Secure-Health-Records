@@ -44,6 +44,7 @@ write_lock = threading.RLock()
 
 # --------------------------------------------------------------------------- hashing
 def _canonical(fields: list) -> bytes:
+    """Deterministic JSON bytes for hashing."""
     return json.dumps(fields, separators=(",", ":"), ensure_ascii=True).encode("ascii")
 
 
@@ -56,14 +57,17 @@ def event_hash(a: AuditLog) -> str:
 
 
 def chain_hash(batch_id: int, first: int, last: int, count: int, merkle_root: str, prev_hash: str) -> str:
+    """SHA-256 of a batch header; links the batch to its predecessor via prev_hash."""
     return hashlib.sha256(_canonical(["shr-ledger-batch-v1", batch_id, first, last, count, merkle_root, prev_hash])).hexdigest()
 
 
 def _sign(crypto, chain_h: str) -> str:
+    """HMAC-sign a batch's chain hash."""
     return crypto.sign(["ledger-batch", chain_h])
 
 
 def _sig_ok(crypto, chain_h: str, signature: str) -> bool:
+    """Verify a batch signature."""
     return crypto.verify(["ledger-batch", chain_h], signature)
 
 
@@ -72,18 +76,22 @@ def _sig_ok(crypto, chain_h: str, signature: str) -> bool:
 # An odd node at the end of a level is promoted unchanged (never duplicated), which avoids the
 # well-known duplicate-leaf ambiguity of Bitcoin-style trees.
 def _h(data: bytes) -> bytes:
+    """SHA-256 digest bytes."""
     return hashlib.sha256(data).digest()
 
 
 def _leaf(event_hash_hex: str) -> bytes:
+    """Merkle leaf hash (0x00 domain prefix)."""
     return _h(b"\x00" + bytes.fromhex(event_hash_hex))
 
 
 def _node(left: bytes, right: bytes) -> bytes:
+    """Merkle inner-node hash (0x01 domain prefix)."""
     return _h(b"\x01" + left + right)
 
 
 def merkle_levels(event_hashes: list[str]) -> list[list[bytes]]:
+    """Build every level of the Merkle tree, leaves first, root last. An odd last node is promoted unchanged."""
     if not event_hashes:
         raise ValueError("cannot build a Merkle tree with no leaves")
     level = [_leaf(h) for h in event_hashes]
@@ -95,6 +103,7 @@ def merkle_levels(event_hashes: list[str]) -> list[list[bytes]]:
 
 
 def merkle_root(event_hashes: list[str]) -> str:
+    """Hex Merkle root over a list of event hashes."""
     return merkle_levels(event_hashes)[-1][0].hex()
 
 
@@ -110,6 +119,7 @@ def merkle_proof(event_hashes: list[str], index: int) -> list[tuple[str, str]]:
 
 
 def verify_proof(event_hash_hex: str, path: list[tuple[str, str]], root_hex: str) -> bool:
+    """Check that an event hash plus its sibling path reproduces the stored root."""
     try:
         cur = _leaf(event_hash_hex)
         for side, sib in path:
@@ -186,6 +196,7 @@ class Problem:
 
 @dataclass
 class BatchReport:
+    """Verification result for one batch: header status, content status and every problem found."""
     batch_id: int
     event_count: int
     merkle_root: str
@@ -198,11 +209,13 @@ class BatchReport:
 
     @property
     def ok(self) -> bool:
+        """True when both header and content checks passed."""
         return self.header_ok and self.content_ok
 
 
 @dataclass
 class VerifyReport:
+    """Verification result for the whole ledger."""
     batches: list[BatchReport] = field(default_factory=list)
     events_checked: int = 0
     pending: int = 0
@@ -210,17 +223,21 @@ class VerifyReport:
 
     @property
     def first_failure(self) -> BatchReport | None:
+        """First failing batch, or None."""
         return next((b for b in self.batches if not b.ok), None)
 
     @property
     def ok(self) -> bool:
+        """True when no batch failed."""
         return self.first_failure is None
 
     @property
     def problems(self) -> list[Problem]:
+        """Flat list of all problems across all batches."""
         return [p for b in self.batches for p in b.problems]
 
     def message(self) -> str:
+        """One-line human-readable summary of the result."""
         f = self.first_failure
         if f is None:
             return "Integrity verified: all batches and records are consistent."
@@ -230,6 +247,7 @@ class VerifyReport:
 
 
 def _check_header(b: LedgerBatch, crypto, expected_id: int, prev_chain: str, prev_last: int) -> str | None:
+    """Validate sequence number, chain link, ordering, header hash and HMAC signature; return an error string or None."""
     if b.id != expected_id:
         return f"batch sequence broken (expected batch #{expected_id}, found #{b.id}): a batch is missing"
     if b.prev_hash != prev_chain:
@@ -298,6 +316,7 @@ def verify(db, crypto) -> VerifyReport:
 # --------------------------------------------------------------------------- per-record proof
 @dataclass
 class Proof:
+    """Merkle inclusion proof for one audit event plus the checks that validate it."""
     audit_id: int
     event_hash: str
     batch_id: int | None          # None => still pending (not sealed yet)
@@ -309,10 +328,12 @@ class Proof:
 
     @property
     def verified(self) -> bool:
+        """True only if the event is sealed and the record, Merkle path and chain all check out."""
         return self.batch_id is not None and self.record_ok and self.proof_ok and self.chain_ok
 
 
 def build_proof(db, crypto, audit_id: int) -> Proof | None:
+    """Build and validate the proof for `audit_id`; return None if the ledger has no such event."""
     ev = db.get(LedgerEvent, audit_id)
     if ev is None:
         return None

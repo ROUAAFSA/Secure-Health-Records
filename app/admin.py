@@ -1,4 +1,4 @@
-"""Admin panel (Member A). Every route requires the admin role."""
+"""Admin panel: users, doctor-patient assignments and the audit log. Every route requires the admin role."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, select
@@ -16,6 +16,7 @@ PAGE_SIZE = 50
 @admin.get("/")
 @role_required("admin")
 def index():
+    """Admin dashboard: user counts per role and number of doctor-patient assignments."""
     with get_db() as db:
         counts = dict(db.execute(select(Role.name, func.count(User.id)).join(User, User.role_id == Role.id).group_by(Role.name)).all())
         n_assign = db.scalar(select(func.count(DoctorPatientAssignment.id)))
@@ -25,6 +26,7 @@ def index():
 @admin.get("/users")
 @role_required("admin")
 def users():
+    """List all user accounts."""
     with get_db() as db:
         rows = db.scalars(select(User).order_by(User.id)).all()
     return render_template("admin/users.html", users=rows)
@@ -33,6 +35,7 @@ def users():
 @admin.route("/users/new", methods=["GET", "POST"])
 @role_required("admin")
 def new_user():
+    """Create a doctor or patient account (GET: form, POST: create). New users must change their password at first login."""
     if request.method == "GET":
         return render_template("admin/new_user.html", form={})
     form = {k: request.form.get(k, "").strip() for k in ("username", "email", "full_name", "role")}
@@ -63,6 +66,7 @@ def new_user():
 @admin.post("/users/<int:user_id>/toggle")
 @role_required("admin")
 def toggle_user(user_id: int):
+    """Enable/disable an account (not your own). Disabling revokes all of the user's sessions."""
     if user_id == current_user.id:
         flash("You cannot disable your own account.")
         return redirect(url_for("admin.users"))
@@ -83,6 +87,7 @@ def toggle_user(user_id: int):
 @admin.post("/users/<int:user_id>/unlock")
 @role_required("admin")
 def unlock_user(user_id: int):
+    """Clear a login lockout and the failed-attempt counter."""
     with get_db() as db:
         user = db.get(User, user_id)
 
@@ -108,6 +113,7 @@ def unlock_user(user_id: int):
 @admin.route("/assignments", methods=["GET", "POST"])
 @role_required("admin")
 def assignments():
+    """GET: list assignments and the creation form. POST: assign a patient to a doctor (validates roles, rejects duplicates)."""
     with get_db() as db:
         if request.method == "POST":
             try:
@@ -138,6 +144,7 @@ def assignments():
 @admin.post("/assignments/<int:assignment_id>/delete")
 @role_required("admin")
 def delete_assignment(assignment_id: int):
+    """Remove a doctor-patient assignment (the doctor immediately loses access)."""
     with get_db() as db:
         a = db.get(DoctorPatientAssignment, assignment_id)
         if a is None:
@@ -153,6 +160,7 @@ def delete_assignment(assignment_id: int):
 @admin.get("/audit")
 @role_required("admin")
 def audit_log():
+    """Paginated audit log (50 per page), filterable by action and outcome."""
     page = max(1, request.args.get("page", 1, type=int))
     action = request.args.get("action", "").strip()[:40]
     outcome = request.args.get("outcome", "").strip()

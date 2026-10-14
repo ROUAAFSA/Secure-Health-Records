@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS medical_records (
     FOREIGN KEY (doctor_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
--- Member A: server-side sessions (5-minute inactivity timeout, revocation on logout)
+-- Server-side sessions (5-minute inactivity timeout, revocation on logout)
 CREATE TABLE IF NOT EXISTS user_sessions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
--- Member B: append-only audit trail
+-- Append-only audit trail
 CREATE TABLE IF NOT EXISTS audit_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

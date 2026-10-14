@@ -14,6 +14,7 @@ def utcnow() -> datetime:
 
 
 class Role(Base):
+    """A user role: patient, doctor or admin."""
     __tablename__ = "roles"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -23,6 +24,7 @@ class Role(Base):
 
 
 class User(UserMixin, Base):
+    """Application account. Passwords are stored hashed; lockout state lives here."""
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -45,10 +47,12 @@ class User(UserMixin, Base):
 
     @property
     def role_name(self) -> str:
+        """Name of the user's role."""
         return self.role.name
 
 
 class DoctorPatientAssignment(Base):
+    """Grants a doctor access to one patient's records (unique per pair)."""
     __tablename__ = "doctor_patient_assignments"
     __table_args__ = (UniqueConstraint("doctor_id", "patient_id", name="uq_doctor_patient"),)
 
@@ -63,7 +67,8 @@ class DoctorPatientAssignment(Base):
 
 class MedicalRecord(Base):
     """A doctor's note. diagnosis/test_results hold AES-256-GCM ciphertext tokens,
-    never plaintext. `signature` is an HMAC-SHA256 over the row (see app/crypto.py)."""
+    never plaintext. `signature` is an HMAC-SHA256 over the row (see app/services.py).
+    attachment_name/attachment_content are legacy columns: nothing in the app writes them any more."""
 
     __tablename__ = "medical_records"
 
@@ -99,6 +104,7 @@ class UserSession(Base):
 
 
 class AuditLog(Base):
+    """Append-only record of who did what, to which resource, with what outcome."""
     __tablename__ = "audit_logs"
 
     id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)

@@ -23,6 +23,7 @@ _CTRL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _clean(value, limit: int) -> str | None:
+    """Strip control characters and truncate to `limit` (prevents log injection and column overflow)."""
     if value is None:
         return None
     # strip control chars (CR/LF) -> prevents log injection / forged log lines
@@ -32,6 +33,7 @@ def _clean(value, limit: int) -> str | None:
 def log(action: str, outcome: str = "success", *, resource_type: str | None = None,
         resource_id=None, detail: str | None = None, user_id: int | None = None,
         role: str | None = None) -> None:
+    """Record an audit event in the DB, the ledger and logs/audit.log. Uses its own transaction; never raises into the request."""
     ip = request.remote_addr if has_request_context() else None
     if user_id is None and has_request_context() and current_user and current_user.is_authenticated:
         user_id, role = current_user.id, current_user.role_name

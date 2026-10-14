@@ -1,7 +1,7 @@
 """Create demo users, assignments and sample encrypted notes (FAKE data only).
 
 Run from the project root:   python -m scripts.seed
-Safe to run twice. Needs SEED_PASSWORD in .env (demo password; must meet the password policy)
+Safe to run twice. Needs SEED_PASSWORD in .env (one shared demo password for every seeded account; must meet the password policy)
 and the encryption keys (python -m scripts.gen_keys --write).
 Works on MariaDB (after sql/schema.sql + sql/grants.sql) and on SQLite.
 """
@@ -36,6 +36,7 @@ NOTES = [
 
 
 def main() -> None:
+    """Create demo users, assignments and encrypted notes (idempotent)."""
     password = os.environ.get("SEED_PASSWORD") or ""
     if not password:
         raise SystemExit("Set SEED_PASSWORD in .env first (demo password only).")

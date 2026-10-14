@@ -16,11 +16,13 @@ ENV = Path(".env")
 
 
 def new_values() -> dict[str, str]:
+    """Fresh random SECRET_KEY, DATA_ENCRYPTION_KEY and RECORD_HMAC_KEY."""
     b64 = lambda n: base64.b64encode(secrets.token_bytes(n)).decode()  # noqa: E731
     return {"SECRET_KEY": secrets.token_urlsafe(48), "DATA_ENCRYPTION_KEY": b64(32), "RECORD_HMAC_KEY": b64(32)}
 
 
 def main() -> None:
+    """Print the keys, or with --write append only the missing ones to .env."""
     values = new_values()
     if "--write" not in sys.argv:
         for k, v in values.items():

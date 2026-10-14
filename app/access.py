@@ -11,6 +11,7 @@ from .models import DoctorPatientAssignment
 
 
 def current_role() -> str | None:
+    """Role name of the logged-in user, or None if anonymous."""
     return current_user.role_name if current_user.is_authenticated else None
 
 
@@ -18,8 +19,10 @@ def role_required(*roles: str):
     """Decorator. Unauthenticated -> redirect to login. Wrong role -> 403 + audit entry."""
 
     def deco(f):
+        """Wrap the view function `f` with the role check."""
         @wraps(f)
         def inner(*args, **kwargs):
+            """Wrapper: redirect anonymous users to login, 403 + audit entry for wrong roles."""
             if not current_user.is_authenticated:
                 return current_app.login_manager.unauthorized()
             if current_user.role_name not in roles:
@@ -33,6 +36,7 @@ def role_required(*roles: str):
 
 
 def doctor_has_patient(doctor_id: int, patient_id: int) -> bool:
+    """True if an assignment row links this doctor to this patient."""
     with get_db() as db:
         return db.scalar(
             select(DoctorPatientAssignment.id).where(

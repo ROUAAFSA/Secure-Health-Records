@@ -12,6 +12,7 @@ SHOW_BATCHES = 50
 
 
 def _render(report: ledger.VerifyReport | None):
+    """Render the integrity page with batch list, pending count, chain head and an optional verification report."""
     with get_db() as db:
         total_batches = db.scalar(select(func.count(LedgerBatch.id))) or 0
         batches = db.scalars(select(LedgerBatch).order_by(LedgerBatch.id.desc()).limit(SHOW_BATCHES)).all()
@@ -29,12 +30,14 @@ def _render(report: ledger.VerifyReport | None):
 @integrity.get("/")
 @role_required("admin")
 def index():
+    """Integrity status page (no verification run)."""
     return _render(None)
 
 
 @integrity.post("/verify")
 @role_required("admin")
 def verify():
+    """Re-derive all Merkle roots and the hash chain, audit the result, and show the report."""
     with get_db() as db:
         report = ledger.verify(db, current_app.extensions["crypto"])
     f = report.first_failure
@@ -49,6 +52,7 @@ def verify():
 @integrity.post("/seal")
 @role_required("admin")
 def seal():
+    """Force-seal pending events into a batch now (admin action)."""
     with ledger.write_lock, get_db() as db:
         new = ledger.seal_pending(db, current_app.extensions["crypto"], current_app.config["LEDGER_BATCH_SIZE"], force=True)
     if new:
@@ -62,6 +66,7 @@ def seal():
 @integrity.get("/event/<int:audit_id>")
 @role_required("admin")
 def proof(audit_id: int):
+    """Show the Merkle inclusion proof for one audit event."""
     with get_db() as db:
         p = ledger.build_proof(db, current_app.extensions["crypto"], audit_id)
         if p is None:

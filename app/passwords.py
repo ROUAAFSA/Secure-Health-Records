@@ -9,6 +9,7 @@ _COMMON = {
 
 
 def validate_password(password: str, username: str = "", email: str = "") -> list[str]:
+    """Return a list of policy violations (length, character classes, username/email, common passwords). Empty list = acceptable."""
     errors = []
     if len(password) < MIN_LEN:
         errors.append(f"Password must be at least {MIN_LEN} characters.")

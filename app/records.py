@@ -24,6 +24,7 @@ def _deny_not_found(resource_type: str, resource_id) -> None:
 @records.get("/doctor")
 @role_required("doctor")
 def doctor_home():
+    """Doctor landing page: the doctor's active assigned patients."""
     with get_db() as db:
         patients = db.scalars(
             select(User).join(DoctorPatientAssignment, DoctorPatientAssignment.patient_id == User.id)
@@ -36,6 +37,7 @@ def doctor_home():
 @records.get("/doctor/patients/<int:patient_id>")
 @role_required("doctor")
 def doctor_patient(patient_id: int):
+    """Note list for one assigned patient (titles only; 404 if not assigned)."""
     if not doctor_has_patient(current_user.id, patient_id):
         _deny_not_found("patient", patient_id)
     with get_db() as db:
@@ -50,6 +52,7 @@ def doctor_patient(patient_id: int):
 @records.post("/doctor/patients/<int:patient_id>/notes")
 @role_required("doctor")
 def create_note(patient_id: int):
+    """Validate and save a new encrypted, signed note for an assigned patient."""
     if not doctor_has_patient(current_user.id, patient_id):
         _deny_not_found("patient", patient_id)
     title = request.form.get("title", "").strip()
@@ -86,6 +89,7 @@ def create_note(patient_id: int):
 @records.get("/records/<int:record_id>")
 @role_required("doctor", "patient")
 def view_record(record_id: int):
+    """Show one record decrypted, if the viewer may access that patient's data. Bad signatures are audited as integrity failures."""
     with get_db() as db:
         rec = db.get(MedicalRecord, record_id)
         if rec is None or not can_access_patient_data(rec.patient_id):
@@ -104,6 +108,7 @@ def view_record(record_id: int):
 @records.get("/patient")
 @role_required("patient")
 def patient_home():
+    """Patient landing page: own note list."""
     with get_db() as db:
         recs = db.scalars(select(MedicalRecord).where(MedicalRecord.patient_id == current_user.id)
                           .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())).all()
@@ -115,6 +120,7 @@ def patient_home():
 @records.get("/patient/profile")
 @role_required("patient")
 def patient_profile():
+    """Patient profile and assigned doctors."""
     with get_db() as db:
         user = db.get(User, current_user.id)
         doctors = db.scalars(select(User).join(DoctorPatientAssignment, DoctorPatientAssignment.doctor_id == User.id)
