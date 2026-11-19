@@ -1,0 +1,16 @@
+# /etc/fail2ban/jail.local  - brute-force protection (our substitute for GuardDuty)
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+ignoreip = 127.0.0.1/8 10.8.0.0/24
+
+[sshd]
+enabled = true
+
+[clinic-app]
+enabled  = true
+port     = http,https
+filter   = clinic-app
+logpath  = /var/log/clinic/auth.log
+maxretry = 5
