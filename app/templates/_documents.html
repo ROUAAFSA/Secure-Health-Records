@@ -1,0 +1,19 @@
+{# Document list. Needs: docs (list or None), pid (patient id). #}
+{% if docs is none %}
+    <p class="muted">Document storage is not configured on this server.</p>
+{% elif not docs %}
+    <p class="muted">No documents yet.</p>
+{% else %}
+    <div class="table-wrap">
+    <table>
+        <tr><th>File</th><th>Size</th><th>Uploaded (UTC)</th><th></th></tr>
+        {% for d in docs %}<tr>
+            <td>{{ d.name }}</td>
+            <td>{{ d.size_kb }} KB</td>
+            <td>{{ d.modified.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><a class="button-small button-secondary" href="{{ url_for('documents.download', patient_id=pid, doc_id=d.id) }}">Download</a></td>
+        </tr>{% endfor %}
+    </table>
+    </div>
+{% endif %}
+<p class="form-note">Stored in Amazon S3, encrypted with the clinic's KMS key. Only this application can read them.</p>

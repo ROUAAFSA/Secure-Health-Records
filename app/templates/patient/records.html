@@ -10,5 +10,9 @@
         </div>
     </div>
     <section class="panel">{% include "_record_table.html" %}</section>
+    <section class="panel">
+        <h2>My documents</h2>
+        {% with pid = current_user.id %}{% include "_documents.html" %}{% endwith %}
+    </section>
 </main>
 {% endblock %}

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from . import audit, services
 from .access import can_access_patient_data, doctor_has_patient, role_required
 from .database import get_db
+from .documents import list_documents
 from .models import DoctorPatientAssignment, MedicalRecord, User
 
 records = Blueprint("records", __name__)
@@ -46,7 +47,8 @@ def doctor_patient(patient_id: int):
                           .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())).all()
         views = [services.open_record(r, with_content=False) for r in recs]
     audit.log("record_list_view", resource_type="patient", resource_id=patient_id)
-    return render_template("doctor/patient.html", patient=patient, views=views, form={})
+    return render_template("doctor/patient.html", patient=patient, views=views, form={},
+                           docs=list_documents(patient_id))
 
 
 @records.post("/doctor/patients/<int:patient_id>/notes")
@@ -74,7 +76,8 @@ def create_note(patient_id: int):
                               .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())).all()
             views = [services.open_record(r, with_content=False) for r in recs]
         form = {"title": title, "diagnosis": diagnosis, "test_results": request.form.get("test_results", "")}
-        return render_template("doctor/patient.html", patient=patient, views=views, form=form, errors=errors), 400
+        return render_template("doctor/patient.html", patient=patient, views=views, form=form, errors=errors,
+                               docs=list_documents(patient_id)), 400
     with get_db() as db:
         rec = services.create_record(db, patient_id=patient_id, doctor_id=current_user.id,
                                      title=title, diagnosis=diagnosis, test_results=results)
@@ -114,7 +117,7 @@ def patient_home():
                           .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())).all()
         views = [services.open_record(r, with_content=False) for r in recs]
     audit.log("record_list_view", resource_type="patient", resource_id=current_user.id)
-    return render_template("patient/records.html", views=views)
+    return render_template("patient/records.html", views=views, docs=list_documents(current_user.id))
 
 
 @records.get("/patient/profile")

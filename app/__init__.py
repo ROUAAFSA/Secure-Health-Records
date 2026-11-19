@@ -16,6 +16,7 @@ from .auth import auth
 from .crypto import load_crypto
 from .csrf import init_csrf
 from .database import get_db, initialize_database
+from .documents import documents, init_documents
 from .hardening import init_hardening
 from .integrity import integrity
 from .mfa import mfa, mfa_required_for
@@ -75,6 +76,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         MFA_ROLES=("doctor", "admin"),
         # --- reverse proxy (CloudFront): number of proxies in front of the app ---
         PROXY_COUNT=int(os.getenv("PROXY_COUNT", "0")),
+        # --- medical documents in S3 (empty = feature off) ---
+        DOCS_BUCKET=os.getenv("DOCS_BUCKET", ""),
+        DOCS_KMS_KEY_ARN=os.getenv("DOCS_KMS_KEY_ARN", ""),
+        AWS_REGION=os.getenv("AWS_DEFAULT_REGION", "us-east-1"),
     )
     if test_config is not None:
         app.config.update(test_config)
@@ -140,9 +145,10 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         return None
 
+    init_documents(app)     # before CSRF: sets the bigger body limit for the upload route only
     init_csrf(app)          # registered after the session check on purpose
     init_hardening(app)
-    for bp in (auth, mfa, admin, records, integrity):
+    for bp in (auth, mfa, admin, records, documents, integrity):
         app.register_blueprint(bp)
 
     @app.get("/")

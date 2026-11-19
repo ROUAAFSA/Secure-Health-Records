@@ -16,6 +16,21 @@
             {% include "_record_table.html" %}
         </section>
         <section class="panel">
+            <h2>Documents</h2>
+            {% with pid = patient.id %}{% include "_documents.html" %}{% endwith %}
+            {% if docs is not none %}
+            <form method="post" enctype="multipart/form-data"
+                  action="{{ url_for('documents.upload', patient_id=patient.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="document">Upload a document (PDF, PNG, JPG or TXT, max 5 MB)</label>
+                    <input id="document" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required>
+                </div>
+                <button class="button-primary" type="submit">Upload</button>
+            </form>
+            {% endif %}
+        </section>
+        <section class="panel">
             <h2>New note</h2>
             <form method="post" action="{{ url_for('records.create_note', patient_id=patient.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
