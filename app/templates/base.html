@@ -28,6 +28,7 @@
                     <a href="{{ url_for('records.patient_profile') }}">Profile</a>
                 {% endif %}
                 <a href="{{ url_for('auth.change_password') }}">Password</a>
+                <a href="{{ url_for('mfa.setup') }}">2-step</a>
                 <form class="nav-form" method="post" action="{{ url_for('auth.logout') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="nav-button" type="submit">Log out ({{ current_user.username }})</button>

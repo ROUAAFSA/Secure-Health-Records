@@ -40,6 +40,10 @@ class User(UserMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), nullable=False)
+    # Two-step verification (TOTP). The secret is AES-256-GCM ciphertext, never plaintext (see app/mfa.py).
+    totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)   # replay protection
 
     # lazy="joined": the role is loaded with the user, so current_user.role_name
     # keeps working after the DB session used by the user_loader is closed.

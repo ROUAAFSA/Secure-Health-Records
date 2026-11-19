@@ -27,6 +27,7 @@ def app(tmp_path):
         "SECRET_KEY": secrets.token_urlsafe(48),
         "DATA_ENCRYPTION_KEY": _b64(), "RECORD_HMAC_KEY": _b64(),
         "SESSION_COOKIE_SECURE": False,  # test client speaks plain HTTP
+        "MFA_ENFORCED": False,           # tests/test_mfa.py switches it on
     })
     with app.app_context(), get_db() as db:
         ids = {}

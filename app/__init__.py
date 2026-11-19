@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, session as flask_session, url_for
 from flask_login import LoginManager, current_user, logout_user
 from sqlalchemy import select
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import audit, sessions
 from .admin import admin
@@ -17,6 +18,7 @@ from .csrf import init_csrf
 from .database import get_db, initialize_database
 from .hardening import init_hardening
 from .integrity import integrity
+from .mfa import mfa, mfa_required_for
 from .models import User
 from .ratelimit import SlidingWindowLimiter
 from .records import records
@@ -68,9 +70,18 @@ def create_app(test_config: dict | None = None) -> Flask:
         REGISTER_LIMIT=5, REGISTER_WINDOW_SECONDS=3600,
         MAX_CONTENT_LENGTH=256 * 1024,                          # reject huge requests (413)
         LEDGER_BATCH_SIZE=int(os.getenv("LEDGER_BATCH_SIZE", "5")),  # audit events per Merkle batch
+        # --- two-step verification (TOTP) ---
+        MFA_ENFORCED=_env_bool("MFA_ENFORCED", True),           # staff must enrol at first login
+        MFA_ROLES=("doctor", "admin"),
+        # --- reverse proxy (CloudFront): number of proxies in front of the app ---
+        PROXY_COUNT=int(os.getenv("PROXY_COUNT", "0")),
     )
     if test_config is not None:
         app.config.update(test_config)
+    if app.config["PROXY_COUNT"] > 0:
+        # Behind CloudFront every request comes from a CloudFront address. Trust X-Forwarded-For from exactly
+        # PROXY_COUNT proxies so the login lockout, rate limits and audit log see the real client IP.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config["PROXY_COUNT"])
 
     # Fail closed: refuse to start with missing/placeholder secrets.
     if app.config["SECRET_KEY"] in PLACEHOLDER_SECRETS or len(app.config["SECRET_KEY"]) < 32:
@@ -120,12 +131,18 @@ def create_app(test_config: dict | None = None) -> Flask:
             }
         ):
             return redirect(url_for("auth.change_password"))
+        if (
+            mfa_required_for(current_user)
+            and not current_user.totp_enabled
+            and request.endpoint not in {"mfa.setup", "auth.logout", "auth.change_password", "static"}
+        ):
+            return redirect(url_for("mfa.setup"))   # staff cannot use the app before enrolling MFA
 
         return None
 
     init_csrf(app)          # registered after the session check on purpose
     init_hardening(app)
-    for bp in (auth, admin, records, integrity):
+    for bp in (auth, mfa, admin, records, integrity):
         app.register_blueprint(bp)
 
     @app.get("/")

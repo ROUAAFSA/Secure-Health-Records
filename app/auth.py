@@ -1,5 +1,6 @@
 """Registration, login, logout and password change."""
 import re
+import time
 from datetime import timedelta
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session as flask_session, url_for
@@ -58,6 +59,29 @@ def create_user(
     db.flush()
     return user
 
+
+
+def register_failure(user: User, now) -> bool:
+    """Count one failed login (wrong password or wrong TOTP code). Locks the account after LOGIN_MAX_ATTEMPTS.
+    Returns True if this failure locked the account."""
+    cfg = current_app.config
+    user.failed_login_attempts += 1
+    if user.failed_login_attempts >= cfg["LOGIN_MAX_ATTEMPTS"]:
+        user.locked_until = now + timedelta(minutes=cfg["LOCKOUT_MINUTES"])
+        user.failed_login_attempts = 0
+        audit.log("account_locked", "denied", resource_type="user", resource_id=user.id,
+                  user_id=user.id, role=user.role_name, detail=f"{cfg['LOCKOUT_MINUTES']} min lockout")
+        return True
+    return False
+
+
+def complete_login(db, user: User) -> None:
+    """Start the real session once every factor is verified (new session id: no session fixation)."""
+    user.failed_login_attempts, user.locked_until = 0, None
+    flask_session.clear()  # drop any pre-login session data -> prevents session fixation
+    login_user(user)
+    sessions.start(db, user.id)
+    db.commit()
 
 
 @auth.route("/register", methods=["GET", "POST"])
@@ -127,21 +151,20 @@ def login():
                 reason = "account locked"  # correct password does NOT unlock early
             elif not pw_ok:
                 reason = "bad password"
-                user.failed_login_attempts += 1
-                if user.failed_login_attempts >= cfg["LOGIN_MAX_ATTEMPTS"]:
-                    user.locked_until = now + timedelta(minutes=cfg["LOCKOUT_MINUTES"])
-                    user.failed_login_attempts = 0
-                    audit.log("account_locked", "denied", resource_type="user", resource_id=user.id,
-                              user_id=user.id, role=user.role_name, detail=f"{cfg['LOCKOUT_MINUTES']} min lockout")
+                register_failure(user, now)
             elif not user.is_active:
                 reason = "account disabled"
 
-        if reason is None:
-            user.failed_login_attempts, user.locked_until = 0, None
-            flask_session.clear()  # drop any pre-login session data -> prevents session fixation
-            login_user(user)
-            sessions.start(db, user.id)
+        if reason is None and user.totp_enabled:
+            # Password is right, but the user is NOT logged in yet: the TOTP code is still required.
+            flask_session.clear()
+            flask_session["mfa_pending"] = {"uid": user.id, "at": int(time.time())}
             db.commit()
+            audit.log("login_password", "success", user_id=user.id, role=user.role_name, detail="awaiting TOTP code")
+            return redirect(url_for("mfa.verify"))
+
+        if reason is None:
+            complete_login(db, user)
             audit.log("login", "success", user_id=user.id, role=user.role_name)
 
             if user.must_change_password:

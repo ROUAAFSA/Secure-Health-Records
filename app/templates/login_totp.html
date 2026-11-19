@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Verification code | CareBridge Health{% endblock %}
+{% block content %}
+<main class="auth-page">
+    <section class="auth-card">
+        <div class="eyebrow">Two-step verification</div>
+        <h1>Enter your code</h1>
+        <p class="muted">Open your authenticator app and type the 6-digit code for CareBridge Health.</p>
+        <form method="post" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="code">6-digit code</label>
+                <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7"
+                       autocomplete="one-time-code" required autofocus>
+            </div>
+            <button class="button-primary form-submit" type="submit">Verify</button>
+        </form>
+        <p class="auth-foot"><a href="{{ url_for('auth.login') }}">Back to login</a></p>
+    </section>
+</main>
+{% endblock %}

@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS users (
     locked_until DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     role_id INT NOT NULL,
+    totp_secret VARCHAR(255) NULL,                -- AES-256-GCM ciphertext of the TOTP secret
+    totp_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    totp_last_step BIGINT NULL,                   -- last accepted 30-s step (replay protection)
     FOREIGN KEY (role_id) REFERENCES roles(id)
 ) ENGINE=InnoDB;
 

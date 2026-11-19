@@ -110,6 +110,25 @@ def unlock_user(user_id: int):
     return redirect(url_for("admin.users"))
 
 
+@admin.post("/users/<int:user_id>/reset-mfa")
+@role_required("admin")
+def reset_mfa(user_id: int):
+    """Remove a user's TOTP enrolment (lost phone). The user must enrol again at next login. Not for your own account."""
+    if user_id == current_user.id:
+        flash("Another administrator must reset your two-step verification.")
+        return redirect(url_for("admin.users"))
+    with get_db() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            abort(404)
+        user.totp_secret, user.totp_enabled, user.totp_last_step = None, False, None
+        db.commit()
+        sessions.revoke_all(db, user.id)
+        audit.log("mfa_reset", "success", resource_type="user", resource_id=user.id)
+    flash(f"Two-step verification reset for '{user.username}'. They must enrol again at next login.")
+    return redirect(url_for("admin.users"))
+
+
 @admin.route("/assignments", methods=["GET", "POST"])
 @role_required("admin")
 def assignments():

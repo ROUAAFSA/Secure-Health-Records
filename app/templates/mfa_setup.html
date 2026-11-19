@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Two-step verification | CareBridge Health{% endblock %}
+{% block content %}
+<main class="auth-page">
+    <section class="auth-card">
+        <div class="eyebrow">Account security</div>
+        <h1>Two-step verification</h1>
+        {% if enabled %}
+            <p class="muted">Two-step verification is <strong>active</strong> on your account. Every login asks for a
+                6-digit code from your authenticator app.</p>
+            <p class="muted">Lost your phone? Ask an administrator to reset it.</p>
+        {% else %}
+            {% if required %}
+                <p class="muted">Staff accounts must use two-step verification before they can access the clinic data.</p>
+            {% endif %}
+            <ol class="muted">
+                <li>Install an authenticator app (Google Authenticator, Microsoft Authenticator, FreeOTP...).</li>
+                <li>Scan this QR code with the app.</li>
+                <li>Type the 6-digit code the app shows.</li>
+            </ol>
+            <p><img src="{{ qr }}" alt="QR code for your authenticator app" width="220" height="220"></p>
+            <p class="muted">Can't scan? Enter this key manually: <code>{{ secret }}</code></p>
+            <form method="post" autocomplete="off">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="code">6-digit code</label>
+                    <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7"
+                           autocomplete="one-time-code" required autofocus>
+                </div>
+                <button class="button-primary form-submit" type="submit">Activate</button>
+            </form>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

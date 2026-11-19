@@ -20,6 +20,7 @@
     <th>Name</th>
     <th>Role</th>
     <th>Status</th>
+    <th>2-step</th>
     <th>Actions</th>
 </tr>
 
@@ -27,6 +28,7 @@
                 <td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.full_name }}</td>
                 <td><span class="pill">{{ u.role_name }}</span></td>
                 <td>{% if u.is_active %}<span class="pill pill-ok">active</span>{% else %}<span class="pill pill-bad">disabled</span>{% endif %}</td>
+                <td>{% if u.totp_enabled %}<span class="pill pill-ok">on</span>{% else %}<span class="pill">off</span>{% endif %}</td>
                 
 <td>
     {% if u.locked_until or u.failed_login_attempts > 0 %}
@@ -38,6 +40,15 @@
                     type="submit">
                 Unlock Account
             </button>
+        </form>
+    {% endif %}
+
+    {% if u.totp_enabled and u.id != current_user.id %}
+        <form class="inline" method="post"
+              action="{{ url_for('admin.reset_mfa', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <button class="button-small button-secondary" type="submit">Reset 2-step</button>
         </form>
     {% endif %}
 
